@@ -1,6 +1,6 @@
 {
  "agent-skills": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:15 UTC",
   "commit": "8c99fa36d90068c82d547f7c12a9d67a3e95f4ee",
   "files": {
    "LICENSE": "6f202f8bd568cd730dbb2b0d1f8e243bc74c2fa1f64dbce9b2c7ea08bd5c9fd7",
@@ -51,7 +51,7 @@
   "updated_at": "2026-11-19 19:29 UTC"
  },
  "ai-memory": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "10acfdf10f48b0e787ebb74f9fab0d04dc53624e",
   "files": {
    "LICENSE": "18332c61780ce8e694d4fa330770cd4d8c85e33f47ac13a80d72d70bb032ae72",
@@ -69,7 +69,7 @@
   "updated_at": "2026-11-28 18:58 UTC"
  },
  "anthropic-skills": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
   "files": {
    "skills/mcp-builder/LICENSE.txt": "bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
@@ -108,8 +108,8 @@
   "updated_at": "2026-11-16 21:04 UTC"
  },
  "base44": {
-  "checked_at": "2026-11-28 18:58 UTC",
-  "commit": "5bb6707c82157995085aca775d4534a59e024dbb",
+  "checked_at": "2026-11-29 19:16 UTC",
+  "commit": "fc0a48482b313944b622ed25dfb13977f03df429",
   "files": {
    "LICENSE": "5546cdc657881c6a454bb4d09044e59fb4f84f3951fcb88c8102b7fe8332b4a4",
    "skills/base44-cli/SKILL.md": "5c4bafefbd5aa2a7964653d0c7dd49724887ac38b000bb30f6df2c400236b818",
@@ -141,7 +141,7 @@
    "skills/base44-cli/references/deploy.md": "c7d6dc829de604a274c7f722db4d3faacf24ed923d3180066770c521c0caa1d5",
    "skills/base44-cli/references/dev.md": "4e98d6ae5f536ce2bf25c577e728a77cf7f8c31db08138e2dc43365221a40785",
    "skills/base44-cli/references/eject.md": "4f12ee04da6a8ff4d56be1e90a56509df48f01929d36d230dd1cb5eaa0e84cc7",
-   "skills/base44-cli/references/entities-create.md": "f43b38ed198aca3b60fa6b10f7e8336ebf5c7d4a1dc9a65955b2fdd9bb964187",
+   "skills/base44-cli/references/entities-create.md": "b97db7adfb014fde56812710d666176745a720d43e0cfe5ebba8e5ad2a21fe05",
    "skills/base44-cli/references/entities-push.md": "29e066227ef3ed71702d1e96f6d5ad8ec5f83243d1449f5404ac2a530ae02ea1",
    "skills/base44-cli/references/exec.md": "03d05576162a0720d4a098348db9c0d189a538479d818000cd2a65aae219ebc7",
    "skills/base44-cli/references/functions-create.md": "b83bb95f05bfabd7eca626e905eb62fe9d40344a4379a16e79e6bf6ac1f75e09",
@@ -201,10 +201,10 @@
   ],
   "license": "MIT",
   "repo": "base44/skills",
-  "updated_at": "2026-11-22 18:31 UTC"
+  "updated_at": "2026-11-29 19:16 UTC"
  },
  "codeigniter-skills": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "19acc9fff91807d761f2296bae51165ebad761c1",
   "files": {
    "LICENSE": "1d150b5ac2eda94cf46dae34994f277e0b289078703d560e46da7838543343cc",
@@ -219,8 +219,8 @@
   "updated_at": "2026-11-18 13:21 UTC"
  },
  "context7": {
-  "checked_at": "2026-11-28 18:58 UTC",
-  "commit": "e8d84b8ebcc82866703f7ea86a61c7261dbc07d4",
+  "checked_at": "2026-11-29 19:16 UTC",
+  "commit": "dd443f807fb8d4d54ed05ffde176b21c159530ae",
   "files": {
    "LICENSE": "85cfb556dc2b22b55d2565674fcdaac82f3f2f6b7a928d27003132721bb6736c",
    "plugins/claude/context7/.claude-plugin/plugin.json": "38d9722bc43c83a5974bb75433f106d45b57eac7c61e083b0342e90c225f0e00",
@@ -230,10 +230,10 @@
   "known_upstream": [],
   "license": "MIT",
   "repo": "upstash/context7",
-  "updated_at": "2026-11-28 18:58 UTC"
+  "updated_at": "2026-11-29 19:16 UTC"
  },
  "design-dna": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:15 UTC",
   "commit": "593e39bc9e3652734653bd75544a333d7d43615e",
   "files": {
    "LICENSE": "2de108bcd0d904f8756e1135ca77ce1e3e9ca0edb1ae6abecb97dea76d27d174",
@@ -254,7 +254,7 @@
   "updated_at": "2026-10-13 16:22 UTC"
  },
  "ecc": {
-  "checked_at": "2026-11-28 18:59 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
   "files": {
    "LICENSE": "326146379f01bb137c0a5d3c54770c1aa31076705c8b88a7f6b26a460f6221b2",
@@ -865,7 +865,7 @@
   "updated_at": "2026-11-20 19:08 UTC"
  },
  "ecc-full": {
-  "checked_at": "2026-11-28 18:59 UTC",
+  "checked_at": "2026-11-29 19:17 UTC",
   "commit": "3f14a103a8694e51c1df9a806217a6d0b5f7a6f7",
   "files": {
    ".adal/README.md": "3239a58ed38a0489aabe2135cc1e9ba0279aa31a0abdb28843f9eed020b295ee",
@@ -3843,11 +3843,11 @@
   "updated_at": "2026-11-17 19:53 UTC"
  },
  "emil-skills": {
-  "checked_at": "2026-11-28 19:00 UTC",
-  "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+  "checked_at": "2026-11-29 19:17 UTC",
+  "commit": "cdc447ac47ade70daa931b5134a56f9ba0b26e95",
   "files": {
    "LICENSE": "4ff5bdb7887ec1435c9cab0e8d1a7caee704d894d65c2a008ccc68b1cc2f260b",
-   "README.md": "5d442010b00b14cb272ccc96255770cb2a81063958a878b598d79a4a08f38d53",
+   "README.md": "e25723be4db52fd5617e9b32a6b2bb740fd83caf962fd817e28ec7a701f3fe04",
    "skills/animation-vocabulary/SKILL.md": "42df33f1583483cc441fcd76693b3399148602705d2e9b8a26665d6b1951cd0b",
    "skills/break-ui/CATALOG.md": "80522dcc81039bf317bce5adcb7b499e9d9da3c98952abb4dfb34ba6c1c32360",
    "skills/break-ui/SKILL.md": "fb126d176f3b6bf7dfe71f2ae6620ab3dd81e6282c672a1801720055addfce18",
@@ -3874,10 +3874,10 @@
   ],
   "license": "MIT",
   "repo": "emilkowalski/skills",
-  "updated_at": "2026-11-25 12:19 UTC"
+  "updated_at": "2026-11-29 19:17 UTC"
  },
  "find-skills": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "e7fd0e9e52f029fe87729d8185cb8caf7049f678",
   "files": {
    "LICENSE": "661142e53c313d2bb5e1b055f5c0a39001450ff1b5e27b89dc4bc7de9a6352ca",
@@ -3889,7 +3889,7 @@
   "updated_at": "2026-11-27 19:59 UTC"
  },
  "genjutsu": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:15 UTC",
   "commit": "a22540b623590505879d6489dd03d7f3072bce05",
   "files": {
    "LICENSE": "19fd36b46fd5b393c6d58ad1ac26afd436bdce6951a9952094eff70366e5b314",
@@ -4013,7 +4013,7 @@
   "updated_at": "2026-11-16 21:04 UTC"
  },
  "gsap-skills": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:15 UTC",
   "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
   "files": {
    "LICENSE": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90",
@@ -4032,7 +4032,7 @@
   "updated_at": "2026-11-18 13:25 UTC"
  },
  "illumi": {
-  "checked_at": "2026-11-28 18:59 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
   "files": {
    "LICENSE": "ed1dfe988fc40511b4845ccd9050a143a2002fee3bedc8064c47fa342b5d8d4f",
@@ -4115,7 +4115,7 @@
   "updated_at": "2026-11-19 19:31 UTC"
  },
  "img2threejs": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:15 UTC",
   "commit": "0c0c49bc168e648dbaf9c8c080474de0b3a941b6",
   "files": {
    "CHANGELOG.md": "f4bce68c4bfe964c13a30e648c7d0fff56ed692f1a1f121a16842d2876ddcd83",
@@ -4442,15 +4442,15 @@
   "updated_at": "2026-11-05 18:46 UTC"
  },
  "impeccable": {
-  "checked_at": "2026-11-28 19:00 UTC",
-  "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf",
+  "checked_at": "2026-11-29 19:17 UTC",
+  "commit": "89dd7ea1627fa5a68fc528212293fa9e46ee8972",
   "files": {
    ".claude/agents/impeccable-asset-producer.md": "381ce24761836e932444fa2d9642c5c7d343c8540ddbb9cb80ef6a6af279b3bc",
    ".claude/agents/impeccable-documenter.md": "7ee1d7ca89bff39beca45de80ec388dbaebe904a836f7f2c62de70d4ca707009",
    ".claude/agents/impeccable-finish-reviewer.md": "2ac34bc0806f167f7b0103a93b21b322e3e20ac7c0764a1473628d2cac61c426",
    ".claude/agents/impeccable-manual-edit-applier.md": "6e606d157f08dac40f2cebec5cda01ea8fd28809cf2985d3db66875610f5e398",
    ".claude/agents/impeccable-motion-reviewer.md": "4f64705713e7fcde30f18ada24eece89a424df25e3f7d29b2231a31bb958d50c",
-   ".claude/skills/impeccable/SKILL.md": "f96bf8981c3c1c4cfa997c94823e7a3882ccb9df00af29532c29f82f661de6bb",
+   ".claude/skills/impeccable/SKILL.md": "3c07b7450a703e50861b8800319149bca13f3e285e26312e57af844dc279ed6a",
    ".claude/skills/impeccable/reference/adapt.md": "ea9dfb9576f5f6566d488e3f2b9b3770e974e2b4b05d6e69724898f1e16845dd",
    ".claude/skills/impeccable/reference/adapt.native.md": "acbeecbcbf6558d438ed4aec6b85027d72587bf181b8ae12d4dfbe8dce62e9a5",
    ".claude/skills/impeccable/reference/android.md": "43780abcf10ac12a569d98001ae38af2b337727a0f7ce66268246ac1d54b5d34",
@@ -4501,11 +4501,11 @@
    ".claude/skills/impeccable/reference/shape.md": "a55f016c046cb6a27c55bd7f346375aeb506a755c4fbca19a5f92dbd42309c23",
    ".claude/skills/impeccable/reference/typeset.md": "1c6cf66f66276da34b52f059cf64bfbb1e4020bab27cc3fd11ce399e58edcb8f",
    ".claude/skills/impeccable/reference/visualize.md": "3138cd268dd74f2726c480b4172742a36eb84b4a0ca9b55b644b409491389e6c",
-   ".claude/skills/impeccable/scripts/VERSION": "52be6f5d9d6c95e7f5bf4ec77caa5aa5971caabeb3296aa66fe9e82dd07da6f8",
+   ".claude/skills/impeccable/scripts/VERSION": "0f9308157252811225ec7c4ee712f99b65fc528a55ed01207d6523c664979fb4",
    ".claude/skills/impeccable/scripts/command-metadata.json": "c6dcbeed7f13152205ca022c8f24d08683770835083f0a7325261c1c2d5f215c",
    ".claude/skills/impeccable/scripts/data/font-index-failures.json": "835f19a0a3812f3652dd6979a2ce5597f654fd01f26e1b420b92d5f42b997ce4",
    ".claude/skills/impeccable/scripts/data/font-index.json": "47edbdfaf27073c47033d1ac7dfee881be49e2dcbda7671d1157300481dde6da",
-   ".claude/skills/impeccable/scripts/engine-checksums.txt": "e514889a77d22ff8e7e5bea929fb1d8d69a3a0aded0be673a672b4317c99cc95",
+   ".claude/skills/impeccable/scripts/engine-checksums.txt": "bf12191ec220def327f9369f19e62570e6ff8b161b277d96aa0d704095f3997a",
    ".claude/skills/impeccable/scripts/impeccable": "4d405a06b9f13f0f92d08d4aa82cd66106a131b7d3dd5855531d09a6430db910",
    ".claude/skills/impeccable/scripts/impeccable.cmd": "67a39557950acc624113e4db011033f278dc98da1fbbabd5a82ec2153fc135ce",
    ".claude/skills/impeccable/scripts/live-browser-dom.js": "4b379aff87ce0f485008a2b6a0dc711d00a869f5cf0ec2459279d6364fbf0c9e",
@@ -4522,10 +4522,10 @@
   ],
   "license": "Apache-2.0",
   "repo": "pbakaus/impeccable",
-  "updated_at": "2026-11-26 20:13 UTC"
+  "updated_at": "2026-11-29 19:17 UTC"
  },
  "knowledge-work-plugins": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "5e504ae11498f2b8daa30d86b7dab97b2ecd8092",
   "files": {
    "LICENSE": "a6946284993aeec75c7d75906064b66210c46051e562077efb30eb6dcfe72e26",
@@ -4556,7 +4556,7 @@
   "updated_at": "2026-11-24 21:14 UTC"
  },
  "lgpd-skills": {
-  "checked_at": "2026-11-28 19:00 UTC",
+  "checked_at": "2026-11-29 19:17 UTC",
   "commit": "65e625daf56f84a2c8d9b8b063d1d70481abba3d",
   "files": {
    ".claude-plugin/marketplace.json": "99d996ec8013bb8906c6f291cb7c120a24d4a082386ceb2301b7915d2cc0a769",
@@ -4633,8 +4633,8 @@
   "updated_at": "2026-11-25 18:01 UTC"
  },
  "mattpocock-skills": {
-  "checked_at": "2026-11-28 18:58 UTC",
-  "commit": "bbadaa631c37af594e5a05c9cefacd9956136b18",
+  "checked_at": "2026-11-29 19:16 UTC",
+  "commit": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
   "files": {
    "LICENSE": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
    "skills/engineering/improve-codebase-architecture/HTML-REPORT.md": "581e8bb5a521e46bbda8ca7e19b15948bed882187108092ebb90c62513b77528",
@@ -4644,10 +4644,10 @@
   "known_upstream": [],
   "license": "MIT",
   "repo": "mattpocock/skills",
-  "updated_at": "2026-11-27 19:58 UTC"
+  "updated_at": "2026-11-29 19:16 UTC"
  },
  "motion-design": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:15 UTC",
   "commit": "d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb",
   "files": {
    "LICENSE": "9fc2e8685daa09e28d54b6afa8a38f168417c5735a3cd676c80c159785e93a80",
@@ -4676,7 +4676,7 @@
   "updated_at": "2026-11-19 19:29 UTC"
  },
  "ponytail": {
-  "checked_at": "2026-11-28 18:59 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
   "files": {
    ".claude-plugin/marketplace.json": "5c17acc0d30732735a7bf725214b8db9f8a1bb3485233744c7a5e0ca1d7434e8",
@@ -4723,8 +4723,8 @@
   "updated_at": "2026-11-22 18:32 UTC"
  },
  "rea": {
-  "checked_at": "2026-11-28 18:58 UTC",
-  "commit": "21cfc809bc9465b4c39d0f14874bdbbd58159f44",
+  "checked_at": "2026-11-29 19:16 UTC",
+  "commit": "6f36de3012febe22e43ceea9ca9820d4b9437d19",
   "files": {
    ".agents/skills/reverse-engineer-anything/SKILL.md": "d6029da85d3bd4aeefa5f9d77d06ea8c1e3f01929a95c578bc28a35062504bed",
    ".agents/skills/reverse-engineer-anything/references/android-applications.md": "986822805d66ef34a90bf31dcc8d5767e5580469d1e4bb4606141eb292c7127a",
@@ -4733,7 +4733,7 @@
    ".agents/skills/reverse-engineer-anything/references/environments.md": "1be68bc9b15e5ace9b731a64125b64eb457ab0276c7961a41b6fa1240d179007",
    ".agents/skills/reverse-engineer-anything/references/evidence-workflows.md": "ea6eaf1d11bb6d663503017aabc18e4c82b9f1f0277c35fc41ca63dda26ae602",
    ".agents/skills/reverse-engineer-anything/references/javascript-applications.md": "2e264fbbb39030affa692553e603f6a28bee0cc822456ebfded836936615fb0c",
-   ".agents/skills/reverse-engineer-anything/references/native-and-artifacts.md": "9903fd1e4eb12e1f572c077985216332945a747e235e669d0eaf6e85cede60e0",
+   ".agents/skills/reverse-engineer-anything/references/native-and-artifacts.md": "06c308eb93f1fd152515aa78b6f6d5e659e3361e16e089dbad131dc0c8eab0aa",
    ".agents/skills/reverse-engineer-anything/references/runtime-observation.md": "b194179c7fc8d5128b6c77046190a21dbf8c003365e11ad540224f1ddab33a94",
    "LICENSE": "798f9e4d18e49b30bf2f12696c8ced73dc4e1413da375a333d01281543a1ea8b"
   },
@@ -4745,10 +4745,10 @@
   ],
   "license": "MIT",
   "repo": "morluto/rea",
-  "updated_at": "2026-11-28 18:58 UTC"
+  "updated_at": "2026-11-29 19:16 UTC"
  },
  "reanimate": {
-  "checked_at": "2026-11-28 19:00 UTC",
+  "checked_at": "2026-11-29 19:17 UTC",
   "commit": "3f7a55a2986a84ca2173e86ee9127eefe31d046d",
   "files": {
    "LICENSE": "6bce4169a631cbe6d18089ed7e15d7ffe2afd736272d0ed9dc0e40e7f98d6f41",
@@ -4779,8 +4779,8 @@
   "updated_at": "2026-11-12 20:42 UTC"
  },
  "ruflo": {
-  "checked_at": "2026-11-28 18:58 UTC",
-  "commit": "df1204f53829568e59da0f69f637bd97905f4b24",
+  "checked_at": "2026-11-29 19:16 UTC",
+  "commit": "2d4180f662b44ccd9617fa7756e97e52afcc82bb",
   "files": {
    ".claude/commands/agents/README.md": "52f50d320ed2058cc815a836530e43cba4511df56eb9edac8837b922339fcbd7",
    ".claude/commands/agents/agent-capabilities.md": "1fa62c27d0e4b9969e7394c1cbbcfd92ecb95750f66ea67204ad10de7b9a7223",
@@ -5002,10 +5002,10 @@
   ],
   "license": "MIT",
   "repo": "ruvnet/ruflo",
-  "updated_at": "2026-11-27 19:59 UTC"
+  "updated_at": "2026-11-29 19:16 UTC"
  },
  "scroll-craft": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:15 UTC",
   "commit": "75d81f74e83692add18cd7a8a8e078b8a887a579",
   "files": {
    "LICENSE": "dd471a27eca72488a53e6ea6fbe9392d81aa3f01e950e63fe328affb2ddfa6e3",
@@ -5040,7 +5040,7 @@
   "updated_at": "2026-10-13 16:22 UTC"
  },
  "security-audit": {
-  "checked_at": "2026-11-28 18:59 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8",
   "files": {
    "LICENSE": "e598e694aa506650c7192d5ea3be0e50aca0d356ea00551c53429f0b01eb6391",
@@ -5071,7 +5071,7 @@
   "updated_at": "2026-11-04 12:51 UTC"
  },
  "superpowers": {
-  "checked_at": "2026-11-28 18:58 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
   "files": {
    ".claude-plugin/marketplace.json": "04015bf36c0c8e475e61509f4c0c2e72838abb1b6ab70a2c44f04be4317f79fa",
@@ -5184,7 +5184,7 @@
   "updated_at": "2026-11-04 18:40 UTC"
  },
  "teardown": {
-  "checked_at": "2026-11-28 19:00 UTC",
+  "checked_at": "2026-11-29 19:17 UTC",
   "commit": "a91262ac1109051e014662d42ecb0b7bc1f113b1",
   "files": {
    ".gitignore": "63df382d21483b30e255f410358cc24fb6052643287fe25df0ea270bd9ea79e8",
@@ -5264,7 +5264,7 @@
   "updated_at": "2026-11-06 20:07 UTC"
  },
  "text-to-cad": {
-  "checked_at": "2026-11-28 18:59 UTC",
+  "checked_at": "2026-11-29 19:16 UTC",
   "commit": "2909a73bba04530e80b724928af8c2386752e88b",
   "files": {
    ".claude-plugin/icon.png": "8c44d41c85e0131a3daf2ae58ec1bef6eb54f8731db665dea5dc7c19524aacbe",
@@ -5360,7 +5360,7 @@
   "updated_at": "2026-11-09 21:27 UTC"
  },
  "threejs-skills": {
-  "checked_at": "2026-11-28 19:00 UTC",
+  "checked_at": "2026-11-29 19:17 UTC",
   "commit": "0e181866f095b5f06d005133876e926515390d95",
   "files": {
    "LICENSE": "d26f12fa1a0e03fd5aa4d3cbf05262a9f1c684672d0864abac78b3bbb12b268c",
@@ -5384,7 +5384,7 @@
   "updated_at": "2026-10-22 13:45 UTC"
  },
  "ub-mode": {
-  "checked_at": "2026-11-28 19:00 UTC",
+  "checked_at": "2026-11-29 19:17 UTC",
   "commit": "3da62bf3fcfd2034de41f30d920d2739e566171f",
   "files": {
    "LICENSE": "cf496364b10d049ba2b04ac4c04f29ab1a34b54be96209cb32666fac9eba6bf3",
@@ -5397,7 +5397,7 @@
   "updated_at": "2026-11-09 18:18 UTC"
  },
  "video-cleanup": {
-  "checked_at": "2026-11-28 19:00 UTC",
+  "checked_at": "2026-11-29 19:17 UTC",
   "commit": "658cbb0ce27648b36976912645033d84349cfe48",
   "files": {
    ".claude-plugin/icon.png": "29ed2f7edb7a506d1596fe9675631eaf32818ea7a0b95d4ce7f10d9998ae1dfa",
@@ -5421,7 +5421,7 @@
   "updated_at": "2026-11-24 19:59 UTC"
  },
  "video-effects": {
-  "checked_at": "2026-11-28 19:00 UTC",
+  "checked_at": "2026-11-29 19:17 UTC",
   "commit": "60840acc7e126a5e34068276a23e912ec4c8c34c",
   "files": {
    ".gitignore": "3c7c5f320c9f9290a0e24f9507a8635f8bd56d19f2b33d16bd7594bfd94fafc5",
@@ -5459,13 +5459,13 @@
   "updated_at": "2026-11-24 19:44 UTC"
  },
  "video-shotcraft": {
-  "checked_at": "2026-11-28 19:00 UTC",
-  "commit": "85ad62df7ab3a72e87b6bfab7dc5591fc0dde518",
+  "checked_at": "2026-11-29 19:17 UTC",
+  "commit": "28c4648da7ad101cfdce7dd0576d646dca8dc439",
   "files": {
    ".claude-plugin/plugin.json": "c1e229b4c6215755fdc8664ef91d2f36fe2ac5311a128bc8d53106147a137f69",
    ".gitignore": "0569ec00c847d6946a5398cb205e4743b3e0581bc3d5e7ff2818090891f2f8fa",
    "LICENSE": "b2ce9877a55547ada9b870150664d1468ff777e67cc9888806a73927d31c5771",
-   "README.md": "6904c1a773b443fa414d999d6153a407b73c60dd1b4c7bd3b996c047f8f69c90",
+   "README.md": "402b945ac0480f55a2c39a43a47abed2c547d0db060c3761295a61c8b6468530",
    "SKILL.md": "9e6b2d68f50cae3d5405178d35d2bd305ee2045691fa726b63bae3ab8bb62e6b",
    "assets/brand/BRAND.md": "92d78705df1173ab91da08cb3fe560243af28d07c37f505e73fa2bad564c9d03",
    "assets/brand/brand-board.svg": "f884bb99c544a5d5dde375d717b47f5ba6df6bb078dcad66e00733a7698476ac",
@@ -6265,6 +6265,6 @@
   "known_upstream": [],
   "license": "Apache-2.0",
   "repo": "Vincentwei1021/video-shotcraft",
-  "updated_at": "2026-11-27 20:00 UTC"
+  "updated_at": "2026-11-29 19:17 UTC"
  }
 }
