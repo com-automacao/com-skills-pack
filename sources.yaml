@@ -793,7 +793,7 @@ sources:
       - README.md
       - SKILL.md
 
-  # PACK C (video): video-shotcraft, video-effects e video-cleanup, mais as skills de video do ecc e o motion-design.
+  # PACK C (video): video-shotcraft e video-cleanup, mais as skills de video do ecc e o motion-design.
   # Ficam fora do zip do Pack A; veja o README, secao "Pack C".
   video-shotcraft:
     # Videos de produto em Remotion a partir de capturas reais; SKILL.md em chines.
@@ -821,27 +821,6 @@ sources:
       - references
       - template
       - workbench
-
-  video-effects:
-    # 51 efeitos para video de rosto falando (instalada como "effects"). Fica fora: assets/ (so a imagem do README).
-    # CONGELADA em 2026-12-10: a partir de dezembro o autor trocou a MIT pela PolyForm Noncommercial
-    # (proibe uso comercial e incluir em pack). A copia daqui e a ultima versao MIT e continua MIT.
-    # Primeiro uso: scripts/setup.sh cria .venv com numpy, opencv, pillow e mediapipe; precisa de ffmpeg.
-    # O arquivo LICENSE e MIT (com uma nota sobre fontes e modelos), mas o GitHub informa NOASSERTION.
-    frozen: licenca nova (PolyForm Noncommercial) proibe uso comercial e redistribuicao em pack
-    repo: Vibha-Ramprakash/claude-video-effects
-    branch: main
-    license: NOASSERTION
-    mode: vendor
-    paths:
-      - LICENSE
-      - README.md
-      - SKILL.md
-      - .gitignore
-      - requirements.txt
-      - scripts
-      - fonts
-      - models
 
   video-cleanup:
     # Limpa o audio de fala (DeepFilterNet), melhora a imagem e poe logo, tarja com nome e tela final.
@@ -906,13 +885,6 @@ overrides:
         - A pasta `assets/audio/bgm/` não vem neste pack. Use a música que o usuário trouxer; sem música, pergunte antes de buscar uma.
         - Na entrega, pule os passos 1 e 2 do fechamento (citar o autor nas redes e enviar à vitrine). Mencione o passo 3 só se o usuário editar no CapCut ou no JianYing.
         - Publicar em rede social (`publish/upload_post.py`) só com pedido explícito do usuário, conferindo texto e plataformas antes.
-  video-effects:
-    ".":
-      _append: |
-        ## Neste ambiente
-
-        - Antes de instalar ffmpeg ou Python (winget, brew), peça confirmação ao usuário; a regra acima de "não pedir para rodar comandos" não cobre instalar programas no sistema.
-        - No Windows, o Python da skill fica em `.venv\Scripts\python.exe`, e o `scripts/setup.sh` não serve (ele procura `.venv/bin`). Faça a instalação à mão na pasta da skill: `python -m venv .venv` e depois `.venv\Scripts\python.exe -m pip install -r requirements.txt`.
   gsap-skills:
     skills/gsap-core:
       description: >-

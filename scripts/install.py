@@ -43,7 +43,7 @@ GROUPS = [
 ]
 # skills que ficam na raiz do proprio pacote
 ROOT_SKILLS = {"design-dna": "design-dna", "img2threejs": "img2threejs", "teardown": "teardown", "ub-mode": "ub-mode",
-               "video-shotcraft": "video-shotcraft", "video-effects": "effects"}  # as duas ultimas: Pack C
+               "video-shotcraft": "video-shotcraft"}  # a ultima: Pack C
 # pastas de apoio referenciadas por caminho relativo (../../references)
 SUPPORT = {"agent-skills/references": "../references"}
 

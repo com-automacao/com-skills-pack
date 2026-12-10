@@ -18,7 +18,7 @@ def test_plan_installs_pack_c_video_skills_under_their_names(tmp_path, monkeypat
     # zip C: parte do ecc mais as duas skills de video na raiz de packs/
     (tmp_path / "ecc" / "skills" / "video-editing").mkdir(parents=True)
     (tmp_path / "ecc" / "skills" / "video-editing" / "SKILL.md").write_text("x")
-    for d in ("video-shotcraft", "video-effects"):
+    for d in ("video-shotcraft",):
         (tmp_path / d).mkdir()
     monkeypatch.setattr(install, "ROOT", tmp_path)
-    assert [name for _, name in install.plan(set())] == ["video-editing", "video-shotcraft", "effects"]
+    assert [name for _, name in install.plan(set())] == ["video-editing", "video-shotcraft"]
