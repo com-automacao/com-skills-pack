@@ -562,6 +562,10 @@ def new_lock_entry(job: Job, spdx: str) -> dict:
 def process(sid, src, lock, overrides, args, report):
     job = Job(sid, src, lock.get(sid), notes={"repo": src["repo"], "mode": src.get("mode", "vendor")})
     report[sid] = {"findings": job.findings, "notes": job.notes, "applied": False}
+    if src.get("frozen"):  # copia mantida como esta; a origem nao e consultada
+        job.notes["frozen"] = src["frozen"]
+        job.touch()
+        return
     spdx = check_repo(job)
     if spdx is None:
         return
@@ -599,7 +603,7 @@ def status_row(sid: str, src: dict, entry: dict, findings: list) -> str:
     link = f"[`{commit[:7]}`](https://github.com/{repo}/commit/{commit})" if commit else "-"
     modo = "copiado" if src.get("mode", "vendor") == "vendor" else "só link"
     return (f"| `{sid}` | [{repo}](https://github.com/{repo}) | {src.get('license')} | {modo} | {items} "
-            f"| {link} | {entry.get('updated_at', '-')} | {status_state(findings)} |")
+            f"| {link} | {entry.get('updated_at', '-')} | {'❄️ congelado' if src.get('frozen') else status_state(findings)} |")
 
 
 def write_status(cfg, lock, report):

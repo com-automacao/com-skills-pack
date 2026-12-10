@@ -117,6 +117,15 @@ def test_force_reprocessa_mesmo_sem_commit_novo(env):
     assert r["applied"] and not r["notes"].get("unchanged")
 
 
+def test_fonte_congelada_nao_consulta_a_origem_nem_muda_a_copia(env):
+    seed(env)
+    antes = dict(env.lock["s"])
+    r = run(env, src={**SRC, "frozen": "licenca virou nao comercial"})
+    assert not r["applied"] and r["notes"]["frozen"] and r["findings"] == []
+    assert env.lock["s"]["commit"] == antes["commit"]
+    assert sync.status_row("s", {**SRC, "frozen": "x"}, env.lock["s"], []).endswith("❄️ congelado |")
+
+
 def test_mudanca_normal_e_aplicada(env):
     seed(env)
     env.files["skills/a/SKILL.md"] = SKILL + "\nMais um paragrafo.\n"

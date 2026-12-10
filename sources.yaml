@@ -808,7 +808,6 @@ sources:
       - LICENSE
       - README.md
       - SKILL.md
-      - .claude-plugin
       - .gitignore
       - package.json
       - package-lock.json
@@ -825,8 +824,11 @@ sources:
 
   video-effects:
     # 51 efeitos para video de rosto falando (instalada como "effects"). Fica fora: assets/ (so a imagem do README).
+    # CONGELADA em 2026-12-10: a partir de dezembro o autor trocou a MIT pela PolyForm Noncommercial
+    # (proibe uso comercial e incluir em pack). A copia daqui e a ultima versao MIT e continua MIT.
     # Primeiro uso: scripts/setup.sh cria .venv com numpy, opencv, pillow e mediapipe; precisa de ffmpeg.
     # O arquivo LICENSE e MIT (com uma nota sobre fontes e modelos), mas o GitHub informa NOASSERTION.
+    frozen: licenca nova (PolyForm Noncommercial) proibe uso comercial e redistribuicao em pack
     repo: Vibha-Ramprakash/claude-video-effects
     branch: main
     license: NOASSERTION

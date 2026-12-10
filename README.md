@@ -517,7 +517,7 @@ Um zip à parte (`skills-video-pack-C.zip`) com as skills de vídeo, para quem s
 | Skill | Origem | Para quê |
 |---|---|---|
 | `video-shotcraft` | [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) (Apache-2.0) | Vídeo de produto em Remotion a partir de capturas reais do site: 124 receitas de tomada, modelo pronto, sincronia com a batida, efeitos sonoros do Freesound e editor no navegador. |
-| `effects` | [Vibha-Ramprakash/claude-video-effects](https://github.com/Vibha-Ramprakash/claude-video-effects) (MIT) | 51 efeitos em vídeo de rosto falando (Reels, TikTok, Shorts), com rastreio do rosto; Python + ffmpeg. |
+| `effects` | [Vibha-Ramprakash/claude-video-effects](https://github.com/Vibha-Ramprakash/claude-video-effects) (MIT) | 51 efeitos em vídeo de rosto falando (Reels, TikTok, Shorts), com rastreio do rosto; Python + ffmpeg. **Congelada:** em dezembro de 2026 o autor passou as versões novas para a PolyForm Noncommercial, que proíbe uso comercial e redistribuição em pack. A cópia daqui é a última versão MIT e não recebe mais atualizações. |
 | `video-cleanup` | [Mehdi-Ks/video-cleanup](https://github.com/Mehdi-Ks/video-cleanup) (MIT) | Limpa o áudio de fala (ruído, volume baixo, estéreo de um lado só), melhora imagem recomprimida e põe logo, tarja com nome e tela final; Python + ffmpeg. |
 | `video-editing` | ECC | Corte e montagem de gravação real com FFmpeg e Remotion. |
 | `remotion-video-creation` | ECC | Boas práticas de Remotion (vídeo em React). |
