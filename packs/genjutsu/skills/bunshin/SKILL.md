@@ -121,7 +121,18 @@ decide, and the names in brackets are only what Claude Code calls them.
 Then, in one shell call:
 
 ```bash
-for d in .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"; do
+# Impeccable in any agent's skills folder: the common ones first, then any
+# .<agent>/skills or .<agent>/<x>/skills in the project, then in the home folder.
+imp_cands() {
+  printf '%s\n' .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"
+  for imp_root in "$PWD" "$HOME"; do
+    find -L "$imp_root" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null | while read -r imp_top; do
+      case "$imp_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+      find -L "$imp_top" -mindepth 2 -maxdepth 3 -type d -path '*/skills/impeccable' 2>/dev/null
+    done
+  done
+}
+imp_cands | while read -r d; do
   # The entry file's name is assembled from parts: the bundle rewrites it when spelled out.
   e="$d/SKILL"
   if [ -f "$e.md" ]; then echo "impeccable: $d ($(sed -n 's/^version: //p' "$e.md" | head -1))"; break; fi
@@ -169,6 +180,11 @@ with cold eyes about 0.35M; the documenter about 0.2M. Two units were not measur
 estimated from these: a three-lens review with its plan, about 1.1M, and a verdict without cold
 eyes, about half of one with them.
 
+A second run measured the small end: four pages in one language, plain HTML and CSS, at **full**
+(one review, four refine rounds, cold eyes at every verdict) spent about 5.3M subagent tokens in
+under two hours. A full run usually goes to its cap: fresh cold eyes nearly always find one more
+point of taste. Say that when you offer it.
+
 <!-- genjutsu:shared:preview:start -->
 ## Showing Your Work - The Preview Gate
 
@@ -180,7 +196,7 @@ So before the first gate of that kind, ask how they want to see it. Then never a
 
 > Before I show you this - how do you want to see it?
 >
-> **A. Rendered page** - a live HTML page: the real easing curve, the real durations, an element actually doing the motion.
+> **A. The room** - genjutsu's own page, in your browser: the motion actually performed, slowed down or frame by frame, the curve you can bend, notes you pin where they apply, and a seal when it is right.
 > **B. Live preview** - a throwaway route in your project, real stack, real tokens. Native: a `@Preview` / `#Preview` scratch file.
 > **C. Inline** - written out here in the conversation.
 
@@ -189,13 +205,13 @@ So before the first gate of that kind, ask how they want to see it. Then never a
 | Situation | Default |
 |---|---|
 | Scope is light (a hover, one transition) | C - inline |
-| Scope is medium or full, web stack | A - rendered page |
+| Scope is medium or full, web stack | A - the room |
 | Scope is medium or full, Compose / SwiftUI | B - live preview, A as second choice |
-| A full visual identity or design system is on the table | A - rendered page |
-| No dev server, or the repo must not be written to | A - rendered page |
-| Host is Cowork and there is no project checkout to write into | A - rendered page, B is unavailable |
+| A full visual identity or design system is on the table | A - the room |
+| No dev server, or the repo must not be written to | A - the room |
+| Host is Cowork and there is no project checkout to write into | A - the room, B is unavailable |
 
-**The choice sticks for the whole session.** At every later gate, announce the mode in one line ("Variants on a rendered page.") and go. Do not reopen the menu. The user switches by saying so - "show me that as text", "put it on a page", "just tell me" - respect it immediately, and the new mode becomes the session default from then on.
+**The choice sticks for the whole session.** At every later gate, announce the mode in one line ("Variants in the room.") and go. Do not reopen the menu. The user switches by saying so - "show me that as text", "put it on a page", "just tell me" - respect it immediately, and the new mode becomes the session default from then on.
 
 **Which host is this?** The gate fires before LOAD, so `$SKILL_BASE` does not exist yet and this stands on its own. Detect once, cheaply, then map:
 
@@ -215,27 +231,31 @@ echo "genjutsu host: $GENJUTSU_HOST"
 
 Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree, and only Cowork has the session-rooted skills mount, so the specific signal has to win.
 
+**The room is a module.** When the user picks A, load it before you show anything: one shell call that re-emits the skill-base block (from LOAD below; this is the first call to define `$SKILL_BASE`) and runs `load_skill room`. It says how to write each gate as a **sheet**, open the room, wait for the answer, and read it. Every later gate of the session posts its sheet into the same room.
+
 **Producing the preview** - resolve the host, degrade, never fail:
 
-| Host | A - rendered page | C - inline |
+| Host | A - the room | C - inline |
 |---|---|---|
-| claude.ai | Rendered natively as an artifact. Just produce one. | Written out in the conversation. |
-| Cowork | The host's persistent artifact. It outlives the turn, which is what a design system needs: the user comes back to it. | The host's inline widget, rendered in place. Right default for a short task. |
-| Claude Code | The `Artifact` tool when the session has it, else the capability rule below. | Written out in the conversation. |
-| unknown (any other host) | The capability rule below. | Written out in the conversation. |
+| claude.ai | The room's static page (`room.mjs render`), produced as an artifact: everything plays, and the user pastes the answer back. Without Node in the sandbox, a self-contained page written by hand, as an artifact. | Written out in the conversation. |
+| Cowork | The room's static page as the host's persistent artifact. It outlives the turn, which is what a design system needs: the user comes back to it. | The host's inline widget, rendered in place. Right default for a short task. |
+| Claude Code | The room, served on the loopback and opened in the user's browser. On a remote machine, the line `room.mjs open` prints (an `ssh -L` forward, or `GENJUTSU_ROOM_URL`). With no browser the user can reach, the static page by the capability rule below. | Written out in the conversation. |
+| Codex, Cursor, Gemini CLI, any other agent (`unknown`) | The room, as on Claude Code: served on the loopback and opened in the user's browser by `room.mjs open`; `wait` runs in the background when the host can wake you, else in the foreground, again while it exits 3. With no browser the user can reach, the static page by the capability rule below: these hosts have no artifact, so the page opens in the user's browser or its path is given. | Written out in the conversation. |
 
-**A, by capability.** Mode A needs one of three things, tried in this order: a tool in this session that renders HTML for the user (on Claude hosts, the artifact); else a self-contained, throwaway HTML file written to a temporary path and opened in a browser the session can drive, if it has one; else that same file, its path handed to the user with one line on how to open it. Check the tools the session actually exposes rather than assuming any by name. If nothing works, fall back to C rather than failing the gate: an inline preview always beats an aborted one.
+**The static page, by capability.** It needs one of four things, tried in this order: a tool in this session that renders HTML for the user (on Claude hosts, the artifact); else, when the user sits at this machine, `room.mjs render ... --open`, which opens it in their default browser; else the file opened in a browser the session can drive, if it has one; else its path handed to the user with one line on how to open it. Check the tools the session actually exposes rather than assuming any by name. Without Node, write the page by hand under the same rule: self-contained, throwaway, carrying what the table below asks. If nothing works, fall back to C rather than failing the gate: an inline preview always beats an aborted one.
 
 **B - live preview needs a project to write into.** On Cowork there often is not one, so offer A and C, and say in one line why B is missing instead of listing an option that cannot work.
 
-**What goes in it.** A preview that restates the sentence in a nicer font is worthless. Carry what a sentence cannot:
+**What goes in it.** A preview that restates the sentence in a nicer font is worthless. Carry what a sentence cannot. In the room each row is a kind of sheet, and the module gives its format; a page written by hand, a live preview or a scratch file carries the same:
 
 | Gate | The preview shows |
 |---|---|
-| An interaction thesis | The easing curve plotted in SVG with its exact value printed, an element that actually performs the interaction with a replay button, the bare numbers (duration, delay, stagger, spring parameters), and a reduced-motion toggle showing the degraded version. |
-| A set of variants | That same card per variant, side by side, with one global trigger firing them simultaneously so they are comparable, plus a per-variant replay. |
-| A visual identity | Swatches with hex and contrast ratio against their background, a type specimen at the real scale steps, spacing bars, radii and shadow samples, one real button and one real card. |
+| An interaction thesis | The easing curve plotted with its exact value printed, an element that actually performs the interaction with a replay, the bare numbers (duration, delay, stagger, spring parameters), and a reduced-motion toggle showing the degraded version. |
+| A set of variants | That same specimen per variant, side by side, on one clock so they are comparable, plus a per-variant replay. |
+| A visual identity | Swatches with their value and their contrast ratio against their background, a type specimen at the real scale steps, spacing, radii and shadow samples, one real first screen. |
 | A design system | Every token category rendered, the five states of each base component (default, hover, focus, active, disabled), light and dark side by side when both exist. |
+
+**When the session's mode is the room, the run ends there too:** the final report is posted as a `report` sheet, with the same content as the report in the conversation.
 
 **Rules the preview obeys:**
 
@@ -245,8 +265,11 @@ Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree
   ends with the validation question.
   It holds no implementation: code starts in a later turn, after a yes. Someone who picked A or B
   must never have to look for where the thesis went.
+- **An answer from the room is the user's answer, and so is one in the conversation:** whichever
+  comes first. A value the user tuned in the room is part of what they validated: write it into
+  the thesis before building.
 - **It is throwaway. It never becomes the implementation.** Build the real thing from the validated thesis and the loaded sub-skills, never by porting preview markup. This matters most on Compose / SwiftUI, where the HTML approximates *timing and curve only*, not rendering - say so on the page.
-- Delete the live-preview route after validation, unless the user asks to keep it.
+- Delete the live-preview route after validation, unless the user asks to keep it. Sheets live in a temporary folder, never in the project.
 - Never install a dependency to build a preview.
 - Never start a dev server without asking.
 - Only show values that are in the thesis. A number that is not in the thesis has no business in the preview - otherwise the preview becomes a second thesis, and nobody validated that one.
@@ -254,9 +277,13 @@ Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree
 <!-- genjutsu:shared:preview:end -->
 
 **How bunshin uses the preview gate.** Its only visual gate is the direction, and its only
-questions are the two gates, so it never opens the menu. With Impeccable, the decision page is
-the preview. Without it, the direction cards are shown as a rendered page (mode A), announced in
-one line. The user can still switch mode by saying so.
+questions are the two gates, so it never opens the menu. The direction cards are a `directions`
+sheet in the room (mode A, the `room` module), announced in one line; where the room cannot run,
+its static page. With Impeccable, that sheet is Impeccable's own hand, converted by
+`room.mjs impeccable`: its roll, its challengers and its re-rolls, chosen in the room with every
+other gate, never on a page of its own. The user can
+still switch mode by saying so. Either way, the final report also goes to the room as a `report`
+sheet when the room was opened.
 
 <!-- genjutsu:shared:headless:start -->
 ## When nobody is answering
@@ -291,7 +318,7 @@ nothing. When it runs: the scaffold is the stack the scan finds, or the one the 
 when it also says installs are allowed (the shared rule above forbids any other install);
 otherwise plain static HTML and CSS, with no install (FOUNDATION, "On plain HTML and CSS"); the
 direction is the card the draw assigned,
-taken without serving the decision page, or without Impeccable the first of the three worlds
+taken without posting the direction sheet, or without Impeccable the first of the three worlds
 carried forward; an Impeccable that is not installed stays not installed; every gate answer is
 marked **UNVALIDATED** in the report.
 
@@ -312,6 +339,10 @@ this block. Any later phase - and every phase after a user-validation gate is a 
 starts from nothing. So: **re-emit this whole block in the same shell call as the
 `load_skill` lines you are about to run.** Never `cat "$SKILL_BASE/..."` in a call that did
 not define it: the path resolves to `/<name>/...`, the `cat` fails, and the module is lost.
+To spare writing it out each time, save the block once to a file in the session's temp folder,
+outside the project (`${TMPDIR:-/tmp}/genjutsu-skill-base.sh`, the `GENJUTSU_SKILL_DIR` line in
+front), and start each later loading call with `. "${TMPDIR:-/tmp}/genjutsu-skill-base.sh"`:
+sourcing it runs the whole block again, from scratch, which is all a re-emission is.
 
 **If the block prints `could not find the genjutsu modules`, stop the pipeline.** Show the
 user the message, install command included, and do nothing else: every later step depends
@@ -325,8 +356,9 @@ GENJUTSU_SKILL_DIR="${GENJUTSU_SKILL_DIR:-${CLAUDE_SKILL_DIR}}"
 #      genjutsu bundle.
 #   1. This skill's own directory: its _jutsu, or the _jutsu next to it.
 #   2. ${CLAUDE_PLUGIN_ROOT}/skills/_jutsu, when Claude Code substituted it.
-#   3. Bounded probes: .claude/skills and .agents/skills from $PWD upward, then
-#      the skills directories installers write to, then /sessions (Cowork).
+#   3. Bounded probes: every agent's skills directory (.agents/skills,
+#      .claude/skills, .cursor/skills, .gemini/skills...) from $PWD upward, then
+#      in $HOME, then /sessions (Cowork).
 #   4. The Claude Code plugin cache, newest version. Last on purpose: an old
 #      plugin install must never win over a newer bundle.
 # Resolved from scratch every time. A cache was tried here and removed: after a
@@ -383,20 +415,41 @@ if [ -z "$SKILL_BASE" ] && [ -n "${CLAUDE_PLUGIN_ROOT}" ]; then
   SKILL_BASE="$(printf '%s\n' "${CLAUDE_PLUGIN_ROOT}/skills/_jutsu" | genjutsu_first_jutsu)"
 fi
 # 3. Bounded probes, following symlinks (npx links .claude/skills/<name> to
-# .agents/skills/<name>). The case guard stops the walk at "/", "." or "".
+# .agents/skills/<name>). Every agent the skills CLI installs for keeps its
+# skills in a hidden directory, one or two levels down (.agents/skills,
+# .cursor/skills, .gemini/skills, .config/opencode/skills,
+# .codeium/windsurf/skills...): after the common ones, any <dir>/.<x>/skills and
+# <dir>/.<x>/<y>/skills is read, so a new agent needs no new line here. The
+# case guard stops the walk at "/", "." or "".
+genjutsu_agent_skills() { # <dir>: the skills directories of every agent in it
+  for agent_dir; do
+    find -L "$agent_dir" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null |
+      while read -r agent_top; do
+        case "$agent_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+        find -L "$agent_top" -mindepth 1 -maxdepth 2 -type d -name skills 2>/dev/null
+      done
+  done
+}
+genjutsu_jutsu_in() { # <skills directory>: a genjutsu _jutsu in it
+  while read -r skills_dir; do
+    find -L "$skills_dir" -maxdepth 2 -type d -name _jutsu 2>/dev/null
+  done | genjutsu_first_jutsu
+}
 probe_dir="${PWD:-$(pwd)}"
 probe_n=0
 while [ -z "$SKILL_BASE" ] && [ "$probe_n" -lt 24 ]; do
   probe_n=$((probe_n + 1))
-  SKILL_BASE="$(find -L "$probe_dir/.claude/skills" "$probe_dir/.agents/skills" -maxdepth 2 -type d -name _jutsu 2>/dev/null | genjutsu_first_jutsu)"
+  SKILL_BASE="$(printf '%s\n' "$probe_dir/.claude/skills" "$probe_dir/.agents/skills" | genjutsu_jutsu_in)"
+  [ -z "$SKILL_BASE" ] && SKILL_BASE="$(genjutsu_agent_skills "$probe_dir" | genjutsu_jutsu_in)"
   case "$probe_dir" in /|.|"") break ;; esac
   probe_dir="$(dirname "$probe_dir")"
 done
 for probe_root in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.codex/skills" \
     "$HOME/.cursor/skills" /mnt/.claude/skills; do
   [ -z "$SKILL_BASE" ] && [ -d "$probe_root" ] || continue
-  SKILL_BASE="$(find -L "$probe_root" -maxdepth 2 -type d -name _jutsu 2>/dev/null | genjutsu_first_jutsu)"
+  SKILL_BASE="$(printf '%s\n' "$probe_root" | genjutsu_jutsu_in)"
 done
+[ -z "$SKILL_BASE" ] && SKILL_BASE="$(genjutsu_agent_skills "$HOME" | genjutsu_jutsu_in)"
 if [ -z "$SKILL_BASE" ] && [ -d /sessions ]; then
   SKILL_BASE="$(find -L /sessions -maxdepth 8 -type d -path '*/.claude/skills/*/_jutsu' 2>/dev/null | genjutsu_first_jutsu)"
 fi
@@ -417,8 +470,8 @@ if [ -z "$SKILL_BASE" ]; then
   echo "    claude.ai    upload genjutsu.zip in Customize > Skills" >&2
   echo "  npx skills add AThevon/genjutsu installs the pipelines without their modules." >&2
   echo "  Tried: /mnt/skills/plugins, /mnt/skills/user, GENJUTSU_SKILL_DIR (${GENJUTSU_SKILL_DIR:-empty}) and its parent," >&2
-  echo "         \$CLAUDE_PLUGIN_ROOT, .claude/skills and .agents/skills from \$PWD upward," >&2
-  echo "         ~/.agents/skills, ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills," >&2
+  echo "         \$CLAUDE_PLUGIN_ROOT, every agent's skills directory (.<agent>/skills) from \$PWD upward," >&2
+  echo "         ~/.agents/skills, ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills, ~/.<agent>/skills," >&2
   echo "         /mnt/.claude/skills, /sessions, ~/.claude/plugins/cache." >&2
   echo "genjutsu: stop the pipeline here and show this message to the user." >&2
   return 1 2>/dev/null || exit 1
@@ -588,10 +641,14 @@ at most three, the stack question first when there is no scaffold; its interview
 and neither is asked again. Without it, paint's brainstorm domains. Anything the four questions
 do not settle becomes an assumption, written in PRODUCT.md and in the report.
 
-Wait for the answers. Then: add `.bunshin/` to `.gitignore`, write `.bunshin/run.json`, and load
+Wait for the answers. Then: add `.bunshin/` to `.gitignore` (never `.impeccable/`: Impeccable
+versions its `config.json`, `surfaces/` and `design.json`; when the project already ignores the
+whole folder, narrow that line to `.impeccable/config.local.json` and say so), write `.bunshin/run.json`, and load
 the orchestration module. With Impeccable, run `<dir>/scripts/impeccable context` once from the
 project root (`<dir>` as the capability check printed it; a project install puts nothing on the
-`PATH`).
+`PATH`). Relay its `TELEMETRY_NOTICE` in your next message, as it asks. Its
+`AUTONOMY_DIRECTIVE_CHECK` (probe once with the structured question tool before inferring from
+the brief) is already met: the summoning gate was that probe, or the request answered it.
 
 ### 2. HARVEST - the real material
 
@@ -611,11 +668,11 @@ the principles.
 ### 4. DIRECTION - the second gate
 
 Run the direction round of `references/impeccable.md`: seven worlds ordered before the draw, the
-draw, the challengers and their raises, the decision page, and the structured-question fallback
-only when the page cannot run or was closed unanswered. **Every card carries the interaction
+draw, the challengers and their raises, the hand as a `directions` sheet in the room, and the
+structured-question fallback only when the room cannot run or the sheet was left unanswered. **Every card carries the interaction
 thesis** (timing range, hover, scroll, forbidden patterns) **and its `Allowed patterns:` line**,
 inside a field the page actually shows, so one choice validates both theses. bunshin builds
-code-led, always. Without Impeccable, run the round that reference describes, on a rendered page.
+code-led, always. Without Impeccable, run the round that reference describes, in the room.
 
 The guessability test holds for every card: a direction that could be written from the product
 category alone is the category's default, not a direction.
@@ -770,7 +827,11 @@ own the shared files at this point), and note the open questions for the client.
 `load_ref orchestration references/evidence.md`. Then, in order:
 
 - The build and the type check, each printing exit code 0; `<dir>/scripts/impeccable detect
-  --json <source folders>` when Impeccable is installed; the tells audit (in one shell call,
+  --json <source folders>` when Impeccable is installed (it reads code without rendering it:
+  measure each finding in a capture, fix the real ones, and silence a false one at the narrowest,
+  `impeccable hooks ignore-value <rule> "*" --file <file> --reason "<what you measured>"`, once at
+  the first PROVE, so neither the next PROVE nor Impeccable's end-of-session hook raises it
+  again; never `ignore-rule` on your own); the tells audit (in one shell call,
   re-emit the skill-base block, then `python3 "$SKILL_BASE/design-audit/scripts/audit.py" .
   --group tells`); and a grep for U+2014 unless the thesis allows it.
 - Captures of every page and language with `shoot.mjs`: the standard shot list, one shots file
@@ -799,7 +860,12 @@ but the host does not list that agent type, pass `finishRole` set to the absolut
 
 Read the finish disposition first. `recapture`: the evidence failed, not the build; recapture what
 the `recapture` list names, then run the review again, and the round does not count. No
-disposition (the finish reviewer returned nothing twice) is treated the same way. `rebuild`:
+disposition (the finish reviewer returned nothing twice) is treated the same way, except when
+its answer was there and only failed to parse: read its transcript (the workflow's
+`journal.jsonl` pairs `review:finish` with its `agentId`; `agent-<agentId>.jsonl` beside it holds
+its last answer), and when it carries a disposition, repair the JSON without changing a word,
+save it as the round's finish review, draw the plan from it, and say so in the report. Five
+lenses run again for a stray comma is not a round. `rebuild`:
 rebuild the named regions yourself, then run the review again, a full one; the round counts, as
 one of the tier's refine rounds. `fix` or `ship`: read the
 plan and its rejected list (a rejection that contradicts the validated direction is the plan's
@@ -817,7 +883,8 @@ Each round, from round 1:
    same `build` as phase 7. Write its result to `.bunshin/reviews/round-N-refine.json`.
 2. PROVE again: the checks, then new captures into `.bunshin/captures/round-<N+1>/`, and the two
    `.impeccable/review/` captures shot again over the same files.
-3. Run `verdict.js` with the new packet, `history` (the round's plan file, its refine results,
+3. Run `verdict.js` with the new packet (its list of captures written from the new round's
+   folder, never copied from the last packet), `history` (the round's plan file, its refine results,
    its decisions file), `round`, every owner, `planOut` set to
    `<root>/.bunshin/reviews/round-<N+1>.json`, the same `finishAgent` as the review, and
    `freshEyes: true` when the tier says so, with the one-sentence scenario of how the audience
@@ -1003,7 +1070,8 @@ https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml&title=%5Bou
 ```
 
 `<skill>` is cast, paint or bunshin. `<version>` is the number in the `modules from` path when it
-holds one (`genjutsu/<version>/skills/_jutsu`), `<host>` where this ran (`Claude+Code+plugin`,
+holds one (`genjutsu/<version>/skills/_jutsu`), else the `version` of
+`<modules>/../../.claude-plugin/plugin.json` when that file exists, `<host>` where this ran (`Claude+Code+plugin`,
 `npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. In a value,
 write a space as `+` and percent-encode every other character that is not a letter, a digit,
 `.`, `-` or `_`. Drop a parameter you do not know, never guess it. Nothing else goes in the URL:
@@ -1024,7 +1092,8 @@ Nothing is committed, pushed or deployed until the user asks.
 |---------|---------|
 | "The user said go all out, I'll skip the summoning" | The tier is asked, every time. Going all out is a tier, and it has a price. |
 | "Research first, the questions will be better" | Nothing heavier than reading before the tier. Skim the sources at READ; that is enough to ask well. |
-| "I'll ask how they want to see the direction" | Two questions, no third. The decision page, or a rendered page announced in one line. |
+| "I'll ask how they want to see the direction" | Two questions, no third. The room, announced in one line. |
+| "Impeccable has its own decision page, I'll open that one" | The hand goes to the room (`room.mjs impeccable`): one place for every gate. Impeccable's page is never opened. |
 | "I'll let a clone do the home page too" | The signature surface is yours. It is the reference every clone copies. |
 | "Two clones can share the stylesheet, it is one line each" | One owner per file. Shared needs are requests. |
 | "The build is green in the project folder, good enough" | Clones build in copies. A green build in a shared tree proves nothing. |

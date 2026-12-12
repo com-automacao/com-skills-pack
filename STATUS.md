@@ -2,16 +2,16 @@
 
 _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 
-Última verificação: **2026-12-12 04:18 UTC**
+Última verificação: **2026-12-12 04:22 UTC**
 
 | Fonte | Repositório | Licença | Modo | Itens | Commit | Atualizado em | Estado |
 |---|---|---|---|---:|---|---|---|
 | `agent-skills` | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | MIT | copiado | 24 | [`57d90c8`](https://github.com/addyosmani/agent-skills/commit/57d90c8b288b6d87787e6451f24af6e095ef4488) | 2026-12-10 12:47 UTC | 🟢 ok |
 | `gsap-skills` | [greensock/gsap-skills](https://github.com/greensock/gsap-skills) | MIT | copiado | 8 | [`aed9cfd`](https://github.com/greensock/gsap-skills/commit/aed9cfd3277740755f6bfc1155c7aa645403b760) | 2026-11-18 13:25 UTC | 🟢 ok |
-| `genjutsu` | [AThevon/genjutsu](https://github.com/AThevon/genjutsu) | NOASSERTION | copiado | 1 | [`a22540b`](https://github.com/AThevon/genjutsu/commit/a22540b623590505879d6489dd03d7f3072bce05) | 2026-11-16 21:04 UTC | 🔴 bloqueado |
+| `genjutsu` | [AThevon/genjutsu](https://github.com/AThevon/genjutsu) | NOASSERTION | copiado | 1 | [`c3b9531`](https://github.com/AThevon/genjutsu/commit/c3b9531583ae798fad773ce9a80fee417174a343) | 2026-12-12 04:20 UTC | 🔴 bloqueado |
 | `motion-design` | [LottieFiles/motion-design-skill](https://github.com/LottieFiles/motion-design-skill) | MIT | copiado | 1 | [`d77a9fc`](https://github.com/LottieFiles/motion-design-skill/commit/d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb) | 2026-11-19 19:29 UTC | 🟢 ok |
 | `design-dna` | [zanwei/design-dna](https://github.com/zanwei/design-dna) | MIT | copiado | 4 | [`593e39b`](https://github.com/zanwei/design-dna/commit/593e39bc9e3652734653bd75544a333d7d43615e) | 2026-10-13 16:22 UTC | 🟢 ok |
-| `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Apache-2.0 | copiado | 8 | [`eabbda4`](https://github.com/img2threejs/img2threejs/commit/eabbda4d282e8005c48ea7d3e31637ea37bd2200) | 2026-12-08 22:28 UTC | 🔴 bloqueado |
+| `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Apache-2.0 | copiado | 8 | [`fe2b550`](https://github.com/img2threejs/img2threejs/commit/fe2b55080d5413cfd7adfa46168e8afca69e493a) | 2026-12-12 04:20 UTC | 🔴 bloqueado |
 | `scroll-craft` | [nateherkai/scroll-craft](https://github.com/nateherkai/scroll-craft) | MIT | copiado | 1 | [`75d81f7`](https://github.com/nateherkai/scroll-craft/commit/75d81f74e83692add18cd7a8a8e078b8a887a579) | 2026-10-13 16:22 UTC | 🟢 ok |
 | `mattpocock-skills` | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | copiado | 1 | [`26fa27a`](https://github.com/mattpocock/skills/commit/26fa27ad68141638ee4bc87a99b37dbca79a13da) | 2026-12-12 04:16 UTC | 🟢 ok |
 | `knowledge-work-plugins` | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | Apache-2.0 | copiado | 11 | [`ac1fedc`](https://github.com/anthropics/knowledge-work-plugins/commit/ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25) | 2026-12-10 01:35 UTC | 🟢 ok |
@@ -21,16 +21,16 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 | `ai-memory` | [akitaonrails/ai-memory](https://github.com/akitaonrails/ai-memory) | MIT | copiado | 1 | [`c1966f8`](https://github.com/akitaonrails/ai-memory/commit/c1966f80cb8f4d8766d8dbb8e97d9a5c29c1e9e0) | 2026-12-12 04:16 UTC | 🟢 ok |
 | `codeigniter-skills` | [yasserstudio/codeigniter-skills](https://github.com/yasserstudio/codeigniter-skills) | MIT | copiado | 1 | [`19acc9f`](https://github.com/yasserstudio/codeigniter-skills/commit/19acc9fff91807d761f2296bae51165ebad761c1) | 2026-11-18 13:21 UTC | 🟢 ok |
 | `find-skills` | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT | copiado | 1 | [`d6a9216`](https://github.com/vercel-labs/skills/commit/d6a9216cb6f70efaec9906aa923dd4a3d4b1f5a3) | 2026-12-12 04:16 UTC | 🟢 ok |
-| `rea` | [morluto/rea](https://github.com/morluto/rea) | MIT | copiado | 1 | [`33786eb`](https://github.com/morluto/rea/commit/33786eb74e425441e5e14628cc9372e8021e1a0f) | 2026-12-12 04:16 UTC | 🟢 ok |
-| `superpowers` | [obra/superpowers](https://github.com/obra/superpowers) | MIT | copiado | 3 | [`522986d`](https://github.com/obra/superpowers/commit/522986dabe61efd8bee711a6ffe30df679cf6195) | 2026-12-12 04:16 UTC | 🟡 aviso |
+| `rea` | [morluto/rea](https://github.com/morluto/rea) | MIT | copiado | 1 | [`bea0904`](https://github.com/morluto/rea/commit/bea0904347edb45bbccd778cc435ea8921ba5a08) | 2026-12-12 04:21 UTC | 🟢 ok |
+| `superpowers` | [obra/superpowers](https://github.com/obra/superpowers) | MIT | copiado | 3 | [`522986d`](https://github.com/obra/superpowers/commit/522986dabe61efd8bee711a6ffe30df679cf6195) | 2026-12-12 04:16 UTC | 🟢 ok |
 | `context7` | [upstash/context7](https://github.com/upstash/context7) | MIT | copiado | 1 | [`bd79dd9`](https://github.com/upstash/context7/commit/bd79dd99ee929d0dacd0265d69255c8955529b11) | 2026-12-12 04:16 UTC | 🟢 ok |
-| `text-to-cad` | [earthtojake/text-to-cad](https://github.com/earthtojake/text-to-cad) | MIT | copiado | 3 | [`2909a73`](https://github.com/earthtojake/text-to-cad/commit/2909a73bba04530e80b724928af8c2386752e88b) | 2026-11-09 21:27 UTC | 🔴 bloqueado |
-| `security-audit` | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | MIT | copiado | 1 | [`c1c8a8c`](https://github.com/cloudflare/security-audit-skill/commit/c1c8a8c1471069fb0e188eeaff69b8e8db6564a8) | 2026-11-04 12:51 UTC | 🔴 bloqueado |
-| `ponytail` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | MIT | copiado | 3 | [`386199a`](https://github.com/DietrichGebert/ponytail/commit/386199a97450e45314772049c268b9a7f1312380) | 2026-12-10 01:37 UTC | 🔴 bloqueado |
+| `text-to-cad` | [earthtojake/text-to-cad](https://github.com/earthtojake/text-to-cad) | MIT | copiado | 3 | [`d4f8757`](https://github.com/earthtojake/text-to-cad/commit/d4f87572ce193687ab775b81841cb81e48139ea7) | 2026-12-12 04:21 UTC | 🔴 bloqueado |
+| `security-audit` | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | MIT | copiado | 1 | [`b76cf16`](https://github.com/cloudflare/security-audit-skill/commit/b76cf16b6b6b9d386f37ca15dbc8b4d292c9a7f6) | 2026-12-12 04:21 UTC | 🔴 bloqueado |
+| `ponytail` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | MIT | copiado | 3 | [`4b36f09`](https://github.com/DietrichGebert/ponytail/commit/4b36f09c2754e7663f93afe1ee8b79b684e59356) | 2026-12-12 04:21 UTC | 🔴 bloqueado |
 | `illumi` | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | MIT | copiado | 15 | [`db4bc36`](https://github.com/jakubkrehel/skills/commit/db4bc36c5ad3689c880b638a9d97aefee2ce25d4) | 2026-12-10 01:37 UTC | 🟢 ok |
 | `ecc` | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT | copiado | 249 | [`4adeee6`](https://github.com/affaan-m/ECC/commit/4adeee6732a12d1540f49a4d50a38ce8c97f9a53) | 2026-11-20 19:08 UTC | 🟢 ok |
-| `ecc-full` | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT | copiado | 82 | [`3f14a10`](https://github.com/affaan-m/ECC/commit/3f14a103a8694e51c1df9a806217a6d0b5f7a6f7) | 2026-11-17 19:53 UTC | 🔴 bloqueado |
-| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | copiado | 4 | [`6b31da1`](https://github.com/pbakaus/impeccable/commit/6b31da1dc1b88259f599e00dd33099cf17b0dda2) | 2026-12-10 01:37 UTC | 🔴 bloqueado |
+| `ecc-full` | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT | copiado | 82 | [`4adeee6`](https://github.com/affaan-m/ECC/commit/4adeee6732a12d1540f49a4d50a38ce8c97f9a53) | 2026-12-12 04:22 UTC | 🔴 bloqueado |
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | copiado | 4 | [`b1f13fb`](https://github.com/pbakaus/impeccable/commit/b1f13fb119aae2a19c84545bc2f57d71c6cd2a20) | 2026-12-12 04:22 UTC | 🔴 bloqueado |
 | `reanimate` | [NiazMorshed2007/reanimate](https://github.com/NiazMorshed2007/reanimate) | MIT | copiado | 2 | [`3f7a55a`](https://github.com/NiazMorshed2007/reanimate/commit/3f7a55a2986a84ca2173e86ee9127eefe31d046d) | 2026-11-12 20:42 UTC | 🟢 ok |
 | `teardown` | [elvarofficial/teardown](https://github.com/elvarofficial/teardown) | MIT | copiado | 11 | [`a91262a`](https://github.com/elvarofficial/teardown/commit/a91262ac1109051e014662d42ecb0b7bc1f113b1) | 2026-11-06 20:07 UTC | 🟢 ok |
 | `threejs-skills` | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | MIT | copiado | 13 | [`0e18186`](https://github.com/CloudAI-X/threejs-skills/commit/0e181866f095b5f06d005133876e926515390d95) | 2026-10-22 13:45 UTC | 🟢 ok |
@@ -444,6 +444,7 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 - `ecc-full`: [skills/token-budget-advisor](https://github.com/affaan-m/ECC/tree/HEAD/skills/token-budget-advisor)
 - `ecc-full`: [skills/token-card](https://github.com/affaan-m/ECC/tree/HEAD/skills/token-card)
 - `ecc-full`: [skills/typescript-patterns](https://github.com/affaan-m/ECC/tree/HEAD/skills/typescript-patterns)
+- `ecc-full`: [skills/ui-canvas](https://github.com/affaan-m/ECC/tree/HEAD/skills/ui-canvas)
 - `ecc-full`: [skills/ui-demo](https://github.com/affaan-m/ECC/tree/HEAD/skills/ui-demo)
 - `ecc-full`: [skills/ui-to-vue](https://github.com/affaan-m/ECC/tree/HEAD/skills/ui-to-vue)
 - `ecc-full`: [skills/uncloud](https://github.com/affaan-m/ECC/tree/HEAD/skills/uncloud)
@@ -511,6 +512,7 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 - `ponytail`: [skills/ponytail-gain](https://github.com/DietrichGebert/ponytail/tree/HEAD/skills/ponytail-gain)
 - `ponytail`: [skills/ponytail-help](https://github.com/DietrichGebert/ponytail/tree/HEAD/skills/ponytail-help)
 - `ponytail`: [skills/ponytail-review](https://github.com/DietrichGebert/ponytail/tree/HEAD/skills/ponytail-review)
+- `ponytail`: [skills/ponytail-task-to-pr](https://github.com/DietrichGebert/ponytail/tree/HEAD/skills/ponytail-task-to-pr)
 - `ponytail`: [skills/ponytail](https://github.com/DietrichGebert/ponytail/tree/HEAD/skills/ponytail)
 - `rea`: [.agents/skills/rea-analysis-optimization](https://github.com/morluto/rea/tree/HEAD/.agents/skills/rea-analysis-optimization)
 - `rea`: [.agents/skills/rea-artifact-format](https://github.com/morluto/rea/tree/HEAD/.agents/skills/rea-artifact-format)
@@ -542,8 +544,10 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 - `text-to-cad`: [skills/cad](https://github.com/earthtojake/text-to-cad/tree/HEAD/skills/cad)
 - `text-to-cad`: [skills/engineering-drawing](https://github.com/earthtojake/text-to-cad/tree/HEAD/skills/engineering-drawing)
 - `text-to-cad`: [skills/fea](https://github.com/earthtojake/text-to-cad/tree/HEAD/skills/fea)
+- `text-to-cad`: [skills/implicits](https://github.com/earthtojake/text-to-cad/tree/HEAD/skills/implicits)
 - `text-to-cad`: [skills/pcb](https://github.com/earthtojake/text-to-cad/tree/HEAD/skills/pcb)
 - `text-to-cad`: [skills/print3d](https://github.com/earthtojake/text-to-cad/tree/HEAD/skills/print3d)
+- `text-to-cad`: [skills/render](https://github.com/earthtojake/text-to-cad/tree/HEAD/skills/render)
 - `text-to-cad`: [skills/robot-simulation](https://github.com/earthtojake/text-to-cad/tree/HEAD/skills/robot-simulation)
 - `text-to-cad`: [skills/sendcutsend](https://github.com/earthtojake/text-to-cad/tree/HEAD/skills/sendcutsend)
 
