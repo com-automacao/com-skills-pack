@@ -178,6 +178,10 @@ Output:
 - **Hardware acceleration** — Animating transform and opacity lets the GPU keep motion smooth.
 - **Reduced motion** — Respecting the user's prefers-reduced-motion setting by toning down or removing motion.
 
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/animation-vocabulary
+
 ## Neste ambiente
 
 Responda em português, mas mantenha o termo técnico em inglês (é o que se usa para pedir à IA ou ao designer), com uma tradução curta ao lado. A frase de abertura da seção "Initial Response" vira: "Pronto para dar nome a qualquer efeito de movimento que você descrever."

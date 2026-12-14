@@ -2,7 +2,7 @@
 
 _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 
-Última verificação: **2026-12-13 03:02 UTC**
+Última verificação: **2026-12-14 02:35 UTC**
 
 | Fonte | Repositório | Licença | Modo | Itens | Commit | Atualizado em | Estado |
 |---|---|---|---|---:|---|---|---|
@@ -13,15 +13,15 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 | `design-dna` | [zanwei/design-dna](https://github.com/zanwei/design-dna) | MIT | copiado | 4 | [`593e39b`](https://github.com/zanwei/design-dna/commit/593e39bc9e3652734653bd75544a333d7d43615e) | 2026-10-13 16:22 UTC | 🟢 ok |
 | `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Apache-2.0 | copiado | 8 | [`eabbda4`](https://github.com/img2threejs/img2threejs/commit/eabbda4d282e8005c48ea7d3e31637ea37bd2200) | 2026-12-08 22:28 UTC | 🔴 bloqueado |
 | `scroll-craft` | [nateherkai/scroll-craft](https://github.com/nateherkai/scroll-craft) | MIT | copiado | 1 | [`75d81f7`](https://github.com/nateherkai/scroll-craft/commit/75d81f74e83692add18cd7a8a8e078b8a887a579) | 2026-10-13 16:22 UTC | 🟢 ok |
-| `mattpocock-skills` | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | copiado | 1 | [`8497ce4`](https://github.com/mattpocock/skills/commit/8497ce434abe59d36dc159ef47d46b4f84912c4f) | 2026-12-13 03:00 UTC | 🟢 ok |
+| `mattpocock-skills` | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | copiado | 1 | [`dc4eb4d`](https://github.com/mattpocock/skills/commit/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf) | 2026-12-14 02:32 UTC | 🟢 ok |
 | `knowledge-work-plugins` | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | Apache-2.0 | copiado | 11 | [`ac1fedc`](https://github.com/anthropics/knowledge-work-plugins/commit/ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25) | 2026-12-10 01:35 UTC | 🟢 ok |
 | `anthropic-skills` | [anthropics/skills](https://github.com/anthropics/skills) | NONE | copiado | 2 | [`c82f95b`](https://github.com/anthropics/skills/commit/c82f95bc9d46711013adb11f692bcd915f559ce0) | 2026-12-04 19:44 UTC | 🟢 ok |
-| `base44` | [base44/skills](https://github.com/base44/skills) | MIT | copiado | 5 | [`6d278f2`](https://github.com/base44/skills/commit/6d278f244ee73e8699af799aae50bc18e6d4a925) | 2026-12-08 00:33 UTC | 🟢 ok |
-| `ruflo` | [ruvnet/ruflo](https://github.com/ruvnet/ruflo) | MIT | copiado | 36 | [`c509778`](https://github.com/ruvnet/ruflo/commit/c509778f9c44eae601d848232682de4aa850a4b1) | 2026-12-12 04:16 UTC | 🟢 ok |
+| `base44` | [base44/skills](https://github.com/base44/skills) | MIT | copiado | 5 | [`0af32eb`](https://github.com/base44/skills/commit/0af32eb49b7bb1bb40ec38c996ffaf14c61d15a8) | 2026-12-14 02:32 UTC | 🟢 ok |
+| `ruflo` | [ruvnet/ruflo](https://github.com/ruvnet/ruflo) | MIT | copiado | 36 | [`9b258d1`](https://github.com/ruvnet/ruflo/commit/9b258d14f0db577c7d5c34ab041c0451877111dd) | 2026-12-14 02:32 UTC | 🟢 ok |
 | `ai-memory` | [akitaonrails/ai-memory](https://github.com/akitaonrails/ai-memory) | MIT | copiado | 1 | [`ac164bc`](https://github.com/akitaonrails/ai-memory/commit/ac164bc1dfa60a57b6783bfd165de54536f9319b) | 2026-12-13 03:00 UTC | 🟢 ok |
 | `codeigniter-skills` | [yasserstudio/codeigniter-skills](https://github.com/yasserstudio/codeigniter-skills) | MIT | copiado | 1 | [`19acc9f`](https://github.com/yasserstudio/codeigniter-skills/commit/19acc9fff91807d761f2296bae51165ebad761c1) | 2026-11-18 13:21 UTC | 🟢 ok |
 | `find-skills` | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT | copiado | 1 | [`d6a9216`](https://github.com/vercel-labs/skills/commit/d6a9216cb6f70efaec9906aa923dd4a3d4b1f5a3) | 2026-12-12 04:16 UTC | 🟢 ok |
-| `rea` | [morluto/rea](https://github.com/morluto/rea) | MIT | copiado | 1 | [`4acbc17`](https://github.com/morluto/rea/commit/4acbc17e9058441e635265adefe10b968f2d8fe8) | 2026-12-13 03:00 UTC | 🟢 ok |
+| `rea` | [morluto/rea](https://github.com/morluto/rea) | MIT | copiado | 1 | [`99e4b73`](https://github.com/morluto/rea/commit/99e4b73c72a1b4b22a681fa6eb2d8640f609feba) | 2026-12-14 02:33 UTC | 🟢 ok |
 | `superpowers` | [obra/superpowers](https://github.com/obra/superpowers) | MIT | copiado | 3 | [`522986d`](https://github.com/obra/superpowers/commit/522986dabe61efd8bee711a6ffe30df679cf6195) | 2026-12-12 04:16 UTC | 🟢 ok |
 | `context7` | [upstash/context7](https://github.com/upstash/context7) | MIT | copiado | 1 | [`bd79dd9`](https://github.com/upstash/context7/commit/bd79dd99ee929d0dacd0265d69255c8955529b11) | 2026-12-12 04:16 UTC | 🟢 ok |
 | `text-to-cad` | [earthtojake/text-to-cad](https://github.com/earthtojake/text-to-cad) | MIT | copiado | 3 | [`2909a73`](https://github.com/earthtojake/text-to-cad/commit/2909a73bba04530e80b724928af8c2386752e88b) | 2026-11-09 21:27 UTC | 🔴 bloqueado |
@@ -37,7 +37,7 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 | `ub-mode` | [unclebob/ub-mode](https://github.com/unclebob/ub-mode) | MIT | copiado | 2 | [`3da62bf`](https://github.com/unclebob/ub-mode/commit/3da62bf3fcfd2034de41f30d920d2739e566171f) | 2026-11-09 18:18 UTC | 🟢 ok |
 | `video-shotcraft` | [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) | Apache-2.0 | copiado | 15 | [`24243ef`](https://github.com/Vincentwei1021/video-shotcraft/commit/24243efc76d8b73f5d21345f3bd077eb68ad7777) | 2026-12-10 12:48 UTC | 🔴 bloqueado |
 | `video-cleanup` | [Mehdi-Ks/video-cleanup](https://github.com/Mehdi-Ks/video-cleanup) | MIT | copiado | 5 | [`658cbb0`](https://github.com/Mehdi-Ks/video-cleanup/commit/658cbb0ce27648b36976912645033d84349cfe48) | 2026-11-24 19:59 UTC | 🟢 ok |
-| `emil-skills` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | MIT | copiado | 4 | [`8191efe`](https://github.com/emilkowalski/skills/commit/8191efe18fc813cc77854c0b7dc10960d18130fa) | 2026-12-11 04:30 UTC | 🟢 ok |
+| `emil-skills` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | MIT | copiado | 4 | [`8660ace`](https://github.com/emilkowalski/skills/commit/8660acef2380863cd8a6f40febd208e4f396d0d2) | 2026-12-14 02:34 UTC | 🟢 ok |
 | `lgpd-skills` | [goul4rt/lgpd-skills](https://github.com/goul4rt/lgpd-skills) | MIT | copiado | 5 | [`a6ba081`](https://github.com/goul4rt/lgpd-skills/commit/a6ba081a5d99e2dfb52ab6a25f199eb31846140b) | 2026-12-01 00:07 UTC | 🟢 ok |
 
 ## Skills disponíveis na origem e ainda não incluídas

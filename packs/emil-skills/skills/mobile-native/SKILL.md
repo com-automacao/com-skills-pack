@@ -313,6 +313,10 @@ Don't pad this into a report. The code is the deliverable.
 
 Opinionated and brief. Most of these are one line; say the line and the reason and move on. When the honest answer is "I can't verify this without a device," say that instead of claiming it's fixed.
 
+---
+
+Before/after examples and docs for this skill: https://aiforui.dev/skills/mobile-native
+
 ## Neste ambiente
 
 - Responda em português. A frase de abertura da seção "Initial Response" vira: "Pronto para fazer o seu web app parecer nativo no celular."
