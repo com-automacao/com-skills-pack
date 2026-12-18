@@ -22,6 +22,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [],
@@ -53,6 +54,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [],
@@ -70,6 +72,8 @@
         "scripts/harness-audit.js",
         "scripts/skills-health.js",
         "scripts/lib/skill-evolution",
+        "scripts/lib/atomic-write.js",
+        "scripts/lib/install/claude-settings-lock.js",
         "scripts/lib/astra-review",
         "scripts/ci/validate-skill-host-compat.js",
         "scripts/ci/validate-skills.js"
@@ -89,6 +93,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [
@@ -177,6 +182,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [
@@ -356,6 +362,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [
@@ -387,6 +394,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [
@@ -418,6 +426,7 @@
         "skills/hookify-rules",
         "skills/iterative-retrieval",
         "skills/plan-canvas",
+        "skills/ui-canvas",
         "skills/plankton-code-quality",
         "skills/production-audit",
         "skills/skill-comply",
@@ -470,6 +479,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [
@@ -501,6 +511,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [
@@ -653,7 +664,8 @@
         "skills/brand-discovery",
         "skills/competitive-platform-analysis",
         "skills/competitive-report-structure",
-        "skills/marketing-campaign"
+        "skills/marketing-campaign",
+        "skills/metric-reconciliation"
       ],
       "targets": [
         "claude",
@@ -787,7 +799,7 @@
     {
       "id": "ito-compute",
       "kind": "skills",
-      "description": "Authenticated Itô GPU inventory, RFQ, status, device revocation, and explicitly gated node-qualification workflows through the separately installed canonical CLI.",
+      "description": "Authenticated It\u00f4 GPU inventory, RFQ, status, device revocation, and explicitly gated node-qualification workflows through the separately installed canonical CLI.",
       "paths": [
         "skills/ito-compute",
         "skills/ito-inference",
@@ -810,6 +822,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [
@@ -842,7 +855,8 @@
         "zed",
         "hermes",
         "openclaw",
-        "kimi"
+        "kimi",
+        "kimi-home"
       ],
       "dependencies": [
         "platform-configs"
@@ -1442,6 +1456,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [
@@ -1503,6 +1518,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [
@@ -1534,6 +1550,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal"
       ],
       "dependencies": [],
@@ -1565,6 +1582,7 @@
         "hermes",
         "openclaw",
         "kimi",
+        "kimi-home",
         "adal",
         "codex",
         "gemini"
