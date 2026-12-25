@@ -345,9 +345,10 @@ const ADAPTER_RECORDS = Object.freeze([
       'slash workflows (.agents/workflows/) projected from commands/',
       'canonical ECC skills (.agents/skills/<name>/SKILL.md)',
       'custom agents (.agents/agents/) with adapted flash/pro models and tool allowlists',
+      'experimental external-root CLI bridge and plugin metadata (native acceptance pending)',
     ],
     unsupported_surfaces: [
-      'Claude runtime hooks and MCP configs are not installed by the Antigravity project target',
+      'Authenticated native tool and lifecycle acceptance remains unverified; transform fixtures do not establish native compatibility',
       'Unsupported Claude tool names are omitted from custom agents because unmapped tool identifiers can stall execution',
     ],
     install_or_onramp: [
@@ -356,11 +357,13 @@ const ADAPTER_RECORDS = Object.freeze([
     ],
     verification_commands: [
       '`node tests/lib/antigravity-install-target.test.js`',
+      '`node tests/lib/antigravity-hook-bridge.test.js`',
       '`node tests/lib/antigravity-rule.test.js`',
       '`node scripts/doctor.js --target antigravity`',
     ],
     risk_notes: [
       'Do not copy the repository .agents/ Codex packaging tree wholesale or rename legacy .agent/ directories manually because ecc-install-state.json records absolute managed paths.',
+      'Default project tools remain unchanged; CLI transforms require explicit ANTIGRAVITY_RUNTIME=cli and unsupported editor tools remain omitted.',
     ],
     last_verified_at: '2026-10-30',
     owner: 'ECC maintainers',
@@ -468,6 +471,35 @@ const ADAPTER_RECORDS = Object.freeze([
       'docs/architecture/cross-harness.md',
       'scripts/lib/install-targets/hermes-home.js',
       'tests/hermes-hooks.test.js',
+    ],
+  },
+  {
+    id: 'atomcode',
+    harness: 'AtomCode',
+    state: 'Adapter-backed',
+    supported_assets: [
+      'explicitly selected skills installed under ~/.atomcode/skills/',
+    ],
+    unsupported_surfaces: [
+      'Claude agents are not converted: AtomCode role files require permission/difficulty fields that ECC agents lack, and unparseable role files are skipped, so agents-core is not installed',
+      'commands, rules, hooks, platform configs, and MCP configs are not installed for this target',
+      'installer never mutates ~/.atomcode/config.toml or .mcp.json automatically',
+    ],
+    install_or_onramp: [
+      '`./install.sh --target atomcode --skills accessibility`',
+    ],
+    verification_commands: [
+      '`node tests/lib/atomcode-install-target.test.js`',
+      '`node tests/lib/install-targets.test.js`',
+    ],
+    risk_notes: [
+      'AtomCode skips role files that do not parse; ECC Claude agents are intentionally not copied into ~/.atomcode/agents/. Keep this target skills-only until a reviewed agent-to-role conversion with loader fixtures exists.',
+    ],
+    last_verified_at: '2026-12-15',
+    owner: 'ECC maintainers',
+    source_docs: [
+      'scripts/lib/install-targets/atomcode-home.js',
+      'tests/lib/atomcode-install-target.test.js',
     ],
   },
   {
@@ -753,7 +785,9 @@ function validateDocumentation(options = {}) {
     ? Boolean(options.checkSourceDocs)
     : !options.docPath;
   const errors = [];
-  const source = fs.readFileSync(docPath, 'utf8');
+  // Callers may supply an already bounded snapshot, so validation and hashing
+  // inspect the same bytes without reopening a mutable artifact.
+  const source = options.source === undefined ? fs.readFileSync(docPath, 'utf8') : options.source;
   const actual = extractMatrixBlock(source);
   const expected = renderMarkdownTable(records);
 

@@ -155,21 +155,16 @@ function fileExists(projectDir, filePath) {
 }
 
 /**
- * Check if any file with given extension exists in the project root (non-recursive, top-level only)
+ * Read file extensions in the project root once (non-recursive, top-level only).
  * @param {string} projectDir - Project root directory
- * @param {string[]} extensions - File extensions to check
- * @returns {boolean}
+ * @returns {Set<string>}
  */
-function hasFileWithExtension(projectDir, extensions) {
+function readRootFileExtensions(projectDir) {
   try {
     const entries = fs.readdirSync(projectDir, { withFileTypes: true });
-    return entries.some(entry => {
-      if (!entry.isFile()) return false;
-      const ext = path.extname(entry.name);
-      return extensions.includes(ext);
-    });
+    return new Set(entries.filter(entry => entry.isFile()).map(entry => path.extname(entry.name)));
   } catch {
-    return false;
+    return new Set();
   }
 }
 
@@ -183,10 +178,200 @@ function getPackageJsonDeps(projectDir) {
     const pkgPath = path.join(projectDir, 'package.json');
     if (!fs.existsSync(pkgPath)) return [];
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-    return [...Object.keys(pkg.dependencies || {}), ...Object.keys(pkg.devDependencies || {})];
+    const asMap = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    // npm lets optionalDependencies override dependencies under the same key.
+    const runtime = { ...asMap(pkg.dependencies), ...asMap(pkg.optionalDependencies) };
+    const names = new Set();
+    for (const group of [runtime, asMap(pkg.devDependencies), asMap(pkg.peerDependencies)]) {
+      for (const [name, spec] of Object.entries(group)) {
+        const alias = typeof spec === 'string' && spec.match(/^npm:((?:@[^/\s@]+\/)?[^/\s@]+)(?:@.*)?$/);
+        names.add(alias ? alias[1] : name);
+      }
+    }
+    return [...names];
   } catch {
     return [];
   }
+}
+
+/** Read one quoted TOML value, advancing monotonically even if unfinished. */
+function readTomlQuotedValue(content, start) {
+  const quote = content[start];
+  const delimiter = content.startsWith(quote.repeat(3), start) ? quote.repeat(3) : quote;
+  const multiline = delimiter.length === 3;
+  let index = start + delimiter.length;
+  // TOML trims a newline immediately after a multiline opening delimiter.
+  if (multiline && content.startsWith('\r\n', index)) index += 2;
+  else if (multiline && content[index] === '\n') index++;
+  let valueStart = index;
+  let value = '';
+  const continuation = /\\[ \t]*\r?\n[ \t\r\n]*/y;
+  while (index < content.length) {
+    if (quote === '"' && content[index] === '\\') {
+      if (multiline) {
+        continuation.lastIndex = index;
+        const match = continuation.exec(content);
+        if (match) {
+          value += content.slice(valueStart, index);
+          index = continuation.lastIndex;
+          valueStart = index;
+          continue;
+        }
+      }
+      index += 2;
+      continue;
+    }
+    if (content.startsWith(delimiter, index)) {
+      let end = index + delimiter.length;
+      // A multiline closing delimiter may be preceded by one or two quotes.
+      if (multiline) {
+        while (end < index + 5 && content[end] === quote) end++;
+      }
+      return { value: value + content.slice(valueStart, end - delimiter.length), end };
+    }
+    if (!multiline && (content[index] === '\n' || content[index] === '\r')) return null;
+    index++;
+  }
+  return null;
+}
+
+function stripTomlMultilineStrings(content) {
+  const tokens = /#[^\r\n]*|["']/g;
+  const parts = [];
+  let start = 0;
+  for (let token = tokens.exec(content); token; token = tokens.exec(content)) {
+    if (token[0].startsWith('#')) continue;
+    const quoted = readTomlQuotedValue(content, token.index);
+    if (!quoted) {
+      if (content.startsWith(token[0].repeat(3), token.index)) {
+        return parts.concat(content.slice(start, token.index)).join('');
+      }
+      continue;
+    }
+    tokens.lastIndex = quoted.end;
+    if (content.slice(token.index, quoted.end).includes('\n')) {
+      parts.push(content.slice(start, token.index), '""');
+      start = quoted.end;
+    }
+  }
+  return parts.concat(content.slice(start)).join('');
+}
+
+/** Visit TOML keys and table headers without entering strings or comments. */
+function* tomlKeyStarts(content) {
+  const tokens = /#[^\n]*|[^ \t\r]/g;
+  let depth = 0;
+  let keyStart = true;
+  for (let token = tokens.exec(content); token; token = tokens.exec(content)) {
+    const character = token[0][0];
+    if (character === '#') continue;
+    if (character === '\n') {
+      if (depth === 0) keyStart = true;
+      continue;
+    }
+    if (keyStart) yield { index: token.index, depth };
+    keyStart = character === '{' || character === ',';
+    if (character === '[' || character === '{') depth++;
+    if (character === ']' || character === '}') depth--;
+    if (character === '"' || character === "'") {
+      const quoted = readTomlQuotedValue(content, token.index);
+      if (!quoted) return;
+      tokens.lastIndex = quoted.end;
+    }
+  }
+}
+
+function skipTomlSpaces(content, index) {
+  while (content[index] === ' ' || content[index] === '\t') index++;
+  return index;
+}
+
+/** Match a key segment and return the position of the following delimiter. */
+function tomlKeyEnd(content, index, name) {
+  index = skipTomlSpaces(content, index);
+  const quote = content[index];
+  if (quote !== '"' && quote !== "'") {
+    return content.startsWith(name, index) ? skipTomlSpaces(content, index + name.length) : -1;
+  }
+  const quoted = readTomlQuotedValue(content, index);
+  if (!quoted) return -1;
+  // Only ASCII escapes can spell these names. Literal keys never decode escapes.
+  const value = quote === '"' ? quoted.value.replace(
+    /\\(?:u00|U000000|x)([0-7][0-9a-fA-F])/g,
+    (_, hex) => String.fromCharCode(parseInt(hex, 16))
+  ) : quoted.value;
+  return value === name ? skipTomlSpaces(content, quoted.end) : -1;
+}
+
+/** Only project.dependencies describes runtime requirements, even when a tool
+ * environment or optional group declares a dependencies array first. */
+function projectDependencyArrayStart(content) {
+  let table = 'root';
+  let inlineProject = false;
+  for (const { index, depth } of tomlKeyStarts(content)) {
+    let key = index;
+    if (depth === 0 && content[index] === '[') {
+      const end = tomlKeyEnd(content, index + 1, 'project');
+      table = content[end] === ']' ? 'project' : 'other';
+      inlineProject = false;
+      continue;
+    }
+    if (depth === 0 && table === 'root') {
+      const end = tomlKeyEnd(content, index, 'project');
+      inlineProject = content[end] === '=' && content[skipTomlSpaces(content, end + 1)] === '{';
+      if (content[end] !== '.') continue;
+      key = end + 1;
+    }
+    if (table === 'other' || depth !== (inlineProject ? 1 : 0)) continue;
+    const end = tomlKeyEnd(content, key, 'dependencies');
+    if (content[end] !== '=') continue;
+    const array = skipTomlSpaces(content, end + 1);
+    if (content[array] === '[') return array + 1;
+  }
+  return -1;
+}
+
+/**
+ * Read the project dependency array while keeping quoted values and comments
+ * intact. The cursor never rewinds, even for unfinished quotes or brackets.
+ * @param {string} content - pyproject.toml contents
+ * @returns {string[]} Quoted dependency values, or an empty array if unfinished
+ */
+function readTomlDependencyArray(content) {
+  let index = projectDependencyArrayStart(content);
+  if (index < 0) return [];
+  let values = { length: 0 };
+  while (index < content.length) {
+    const character = content[index];
+    if (character === '#') {
+      const newline = content.indexOf('\n', index);
+      if (newline < 0) break;
+      index = newline + 1;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      const quoted = readTomlQuotedValue(content, index);
+      if (!quoted) return [];
+      values = { value: quoted.value, previous: values, length: values.length + 1 };
+      index = quoted.end;
+      continue;
+    }
+    // Dependency values are strings; an unquoted opening bracket here can be
+    // a later table header while the dependency array is still unfinished.
+    if (character === '[') return [];
+    if (character === ']') {
+      // Prepending immutable nodes keeps collection linear; restore source order once.
+      let current = values;
+      const reversed = Array.from({ length: values.length }, () => {
+        const value = current.value;
+        current = current.previous;
+        return value;
+      });
+      return reversed.map((_, offset) => reversed[reversed.length - 1 - offset]);
+    }
+    index++;
+  }
+  return [];
 }
 
 /**
@@ -225,17 +410,12 @@ function getPythonDeps(projectDir) {
     const tomlPath = path.join(projectDir, 'pyproject.toml');
     if (fs.existsSync(tomlPath)) {
       const content = fs.readFileSync(tomlPath, 'utf8');
-      const depMatches = content.match(/dependencies\s*=\s*\[([\s\S]*?)\]/);
-      if (depMatches) {
-        const block = depMatches[1];
-        block.match(/"([^"]+)"/g)?.forEach(m => {
-          const name = m
-            .replace(/"/g, '')
-            .split(/[\s>=<!~@[;]/)[0]
-            .trim()
-            .toLowerCase();
-          if (name) deps.push(name);
-        });
+      for (const dependency of readTomlDependencyArray(content)) {
+        const name = dependency
+          .split(/[\s>=<!~@[;]/)[0]
+          .trim()
+          .toLowerCase();
+        if (name) deps.push(name);
       }
     }
   } catch {
@@ -327,17 +507,18 @@ function getRustDeps(projectDir) {
     if (!fs.existsSync(cargoPath)) return [];
     const content = fs.readFileSync(cargoPath, 'utf8');
     const deps = [];
-    // Match [dependencies] and [dev-dependencies] sections
-    const sections = content.match(/\[(dev-)?dependencies\]([\s\S]*?)(?=\n\[|$)/g);
-    if (sections) {
-      sections.forEach(section => {
-        section.split('\n').forEach(line => {
-          const match = line.match(/^([a-zA-Z0-9_-]+)\s*=/);
-          if (match && !line.startsWith('[')) {
-            deps.push(match[1]);
-          }
-        });
-      });
+    let inDependencySection = false;
+    for (const rawLine of stripTomlMultilineStrings(content).split(/\r?\n/)) {
+      const line = rawLine.trimStart();
+      if (line.startsWith('[')) {
+        const table = line.match(/^\[[ \t]*(?<sectionQuote>["']?)(?:dev-)?dependencies\k<sectionQuote>(?:[ \t]*\.[ \t]*(?<crateQuote>["']?)(?<crate>[a-zA-Z0-9_-]+)\k<crateQuote>)?[ \t]*\][ \t]*(?:#.*)?$/);
+        const crate = table?.groups.crate;
+        inDependencySection = Boolean(table && !crate);
+        if (crate) deps.push(crate);
+      } else if (inDependencySection) {
+        const assignment = line.match(/^([a-zA-Z0-9_-]+)\s*=/);
+        if (assignment) deps.push(assignment[1]);
+      }
     }
     return deps;
   } catch {
@@ -416,11 +597,12 @@ function detectProjectType(projectDir) {
   projectDir = projectDir || process.cwd();
   const languages = [];
   const frameworks = [];
+  const rootFileExtensions = readRootFileExtensions(projectDir);
 
   // Step 1: Detect languages
   for (const rule of LANGUAGE_RULES) {
     const hasMarker = rule.markers.some(m => fileExists(projectDir, m));
-    const hasExt = rule.extensions.length > 0 && hasFileWithExtension(projectDir, rule.extensions);
+    const hasExt = rule.extensions.some(extension => rootFileExtensions.has(extension));
 
     if (hasMarker || hasExt) {
       languages.push(rule.type);
@@ -503,7 +685,7 @@ function detectProjectType(projectDir) {
 
   // Determine if fullstack (both frontend and backend languages)
   const frontendSignals = ['react', 'vue', 'angular', 'svelte', 'nextjs', 'nuxt', 'astro', 'remix'];
-  const backendSignals = ['django', 'fastapi', 'flask', 'express', 'nestjs', 'rails', 'spring', 'laravel', 'phoenix', 'gin', 'echo', 'actix', 'axum'];
+  const backendSignals = ['django', 'fastapi', 'flask', 'express', 'nestjs', 'rails', 'spring', 'laravel', 'symfony', 'phoenix', 'gin', 'echo', 'actix', 'axum'];
   const hasFrontend = frameworks.some(f => frontendSignals.includes(f));
   const hasBackend = frameworks.some(f => backendSignals.includes(f));
 

@@ -11,6 +11,7 @@
 
 const { EventEmitter } = require('events');
 const fs = require('fs');
+const crypto = require('crypto');
 const http = require('http');
 const path = require('path');
 
@@ -24,11 +25,15 @@ const {
   renderMarkdownArtifactHtml,
   renderSessionListHtml
 } = require('./ui');
+const { deliveryFingerprint } = require('../ui-canvas/delivery');
+const { agentFromParam } = require('./agent-identity');
+const { exportErrorResponse, materializeUiExports, renderUiCanvasHtml, serveUiAsset } = require('../ui-canvas/server-routes');
 
 const DEFAULT_PORT = 4517;
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-const MAX_BODY_BYTES = 1024 * 1024;
+// Sized for UI Canvas DOM snapshots (capped separately in ui-canvas/feedback.js).
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
 // How long the "agent is thinking" indicator survives without the agent
 // checking back in, before presence decays to the honest queued/waiting.
 const DEFAULT_THINKING_STALE_MS = 90 * 1000;
@@ -235,10 +240,12 @@ function createPlanCanvasServer({
   version = '0.0.0',
   idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS,
   heartbeatMs = 15000,
+  feedbackSweepMs = 5000,
   thinkingStaleMs = DEFAULT_THINKING_STALE_MS,
   typingExpiryMs = DEFAULT_TYPING_EXPIRY_MS,
   presenceSweepMs = DEFAULT_PRESENCE_SWEEP_MS,
   onIdleShutdown = null,
+  watch = fs.watch,
   log = () => {}
 } = {}) {
   if (!store) throw new Error('createPlanCanvasServer requires a session store');
@@ -291,10 +298,15 @@ function createPlanCanvasServer({
     for (const client of clients) client.write(frameText);
   }
 
+  function presencePayload(key) {
+    const session = store.get(key);
+    return { state: presenceFor(key), agent: (session && session.agent) || null };
+  }
+
   function broadcastPresence(key) {
-    const state = presenceFor(key);
-    lastPresence.set(key, state);
-    broadcast(key, 'presence', { state });
+    const payload = presencePayload(key);
+    lastPresence.set(key, payload.state);
+    broadcast(key, 'presence', payload);
   }
 
   // Re-broadcast only where an expiry actually changed the answer, so an
@@ -354,16 +366,46 @@ function createPlanCanvasServer({
 
   // --- artifact watching --------------------------------------------------
 
+  function deliveryResponse(session, receipt, pending) {
+    const active = new Set(receipt.itemIds);
+    return { status: 'queued', accepted: receipt.itemIds.length, pending,
+      acceptedEditIds: receipt.editIds, acceptedText: receipt.text || '',
+      batches: (session.uiBatches || []).filter(batch => active.has(batch.id)), acknowledgedBatches: session.uiAcknowledged || [],
+      presence: presenceFor(session.key), sessionEnded: session.status === 'ended' };
+  }
+
+  function acknowledgeUiBatches(session, ids, reload = false, replyText) {
+    const result = store.acknowledgeUiBatches(session.key, ids, replyText);
+    if (result && result.batches.length) broadcast(session.key, 'ui-ack', { batches: result.batches, reload });
+    return result;
+  }
+
+  function acknowledgeUiSnapshot(session, content) {
+    if (session.mode !== 'ui' || !(session.uiBatches || []).length) return;
+    const hash = crypto.createHash('sha256').update(content).digest('hex');
+    const index = session.uiBatches.findIndex(batch => batch.snapshotHash === hash);
+    // Only the exact batch and earlier batches the editor successfully
+    // replayed are known to be present; unresolved selectors stay queued.
+    if (index >= 0) {
+      const batch = session.uiBatches[index];
+      acknowledgeUiBatches(session, [batch.id, ...(batch.includedBatches || []).filter(id => session.uiBatches.some(known => known.id === id))]);
+    }
+  }
+
   function watchSession(session) {
     if (watchers.has(session.key)) return;
     const dir = path.dirname(session.file);
     const base = path.basename(session.file);
     let debounce = null;
     try {
-      const watcher = fs.watch(dir, (eventType, filename) => {
+      const watcher = watch(dir, (eventType, filename) => {
         if (filename && filename !== base) return;
         clearTimeout(debounce);
-        debounce = setTimeout(() => broadcast(session.key, 'reload', {}), 150);
+        debounce = setTimeout(() => {
+          const current = store.get(session.key);
+          try { if (current) acknowledgeUiSnapshot(current, fs.readFileSync(current.file)); } catch { /* missing or partial saves do not acknowledge */ }
+          broadcast(session.key, 'reload', {});
+        }, 150);
       });
       watcher.on('error', () => watchers.delete(session.key));
       watchers.set(session.key, watcher);
@@ -406,7 +448,15 @@ function createPlanCanvasServer({
       if (!fs.existsSync(path.resolve(body.file))) {
         return sendJson(res, 404, { error: `artifact not found: ${body.file}` });
       }
-      const { session, refused } = store.open(body.file, { reopen: Boolean(body.reopen) });
+      const mode = body.mode === 'ui' ? 'ui' : 'plan';
+      if (mode === 'ui' && !/\.html?$/i.test(body.file)) {
+        return sendJson(res, 400, { error: 'ui canvas sessions require an .html artifact' });
+      }
+      const { session, refused } = store.open(body.file, {
+        reopen: Boolean(body.reopen),
+        mode,
+        ui: body.ui && typeof body.ui === 'object' ? body.ui : null
+      });
       if (refused) {
         return sendJson(res, 409, {
           status: 'user-ended',
@@ -420,6 +470,7 @@ function createPlanCanvasServer({
         status: 'open',
         key: session.key,
         file: session.file,
+        mode: session.mode || 'plan',
         url: `/canvas/${session.key}`
       });
     }
@@ -436,14 +487,26 @@ function createPlanCanvasServer({
       const session = keyParam ? store.get(keyParam) : store.findByFile(file);
       if (!session) return sendJson(res, 200, { status: 'missing' });
       const key = session.key;
+      if (url.searchParams.get('peek') === '1') return sendJson(res, 200, store.peekFeedback(key));
+      const claimId = url.searchParams.get('claimId');
+      if (claimId !== null && !/^[a-f0-9]{32}$/.test(claimId)) return sendJson(res, 400, { error: 'invalid delivery claim ID' });
+      const descriptor = agentFromParam(url.searchParams.get('agent'));
+      if (descriptor) store.setAgent(key, descriptor);
       const timeoutRaw = url.searchParams.get('timeoutMs');
       const timeoutMs = timeoutRaw === null ? null : Math.max(0, Number.parseInt(timeoutRaw, 10) || 0);
 
-      const first = store.takeFeedback(key);
+      let first;
+      try { first = store.takeFeedback(key, claimId || undefined); }
+      catch { return sendJson(res, 500, { error: 'could not persist feedback delivery; re-run await' }); }
       if (first.status !== 'waiting') {
         if (first.status === 'feedback') markThinking(key);
         broadcastPresence(key);
-        return sendJson(res, 200, first);
+        sendJson(res, 200, first);
+        if (!url.searchParams.get('hook') && url.searchParams.get('client') !== 'cli' && first.status === 'feedback') {
+          try { store.confirmFeedback(key, first.items.map(item => item?.id), first.claimId); }
+          catch (error) { log(`[plan-canvas] could not persist feedback delivery for ${key}: ${error.message}`); }
+        }
+        return;
       }
 
       // Long poll: hold the request open until feedback or session end.
@@ -454,6 +517,7 @@ function createPlanCanvasServer({
 
       let settled = false;
       let heartbeat = null;
+      let expirySweep = null;
       let waitTimer = null;
       const finish = payload => {
         if (settled) return;
@@ -462,13 +526,17 @@ function createPlanCanvasServer({
         if (payload) {
           if (payload.status === 'feedback') markThinking(key);
           res.end(JSON.stringify(payload));
+          if (!url.searchParams.get('hook') && url.searchParams.get('client') !== 'cli' && payload.status === 'feedback') {
+            try { store.confirmFeedback(key, payload.items.map(item => item?.id), payload.claimId); }
+            catch (error) { log(`[plan-canvas] could not persist feedback delivery for ${key}: ${error.message}`); }
+          }
         }
         broadcastPresence(key);
         noteConnectionClosed();
       };
       const onWake = () => {
-        const result = store.takeFeedback(key);
-        if (result.status !== 'waiting') finish(result);
+        try { const result = store.takeFeedback(key, claimId || undefined); if (result.status !== 'waiting') finish(result); }
+        catch { finish({ status: 'waiting', note: 'feedback remains queued; re-run await after storage recovers' }); }
       };
       // Settle held polls on shutdown so server.close() can complete; the
       // CLI tells agents to simply re-run await.
@@ -478,6 +546,7 @@ function createPlanCanvasServer({
         wake.removeListener(`wake:${key}`, onWake);
         wake.removeListener('server-close', onServerClose);
         clearInterval(heartbeat);
+        clearInterval(expirySweep);
         clearTimeout(waitTimer);
         awaitCounts.set(key, Math.max(0, (awaitCounts.get(key) || 1) - 1));
       };
@@ -494,6 +563,10 @@ function createPlanCanvasServer({
       }
       wake.on(`wake:${key}`, onWake);
       wake.once('server-close', onServerClose);
+      if (feedbackSweepMs > 0) {
+        expirySweep = setInterval(onWake, feedbackSweepMs);
+        if (typeof expirySweep.unref === 'function') expirySweep.unref();
+      }
       req.on('close', () => finish(null));
       return undefined;
     }
@@ -509,7 +582,7 @@ function createPlanCanvasServer({
       return sendJson(res, 200, { status: 'ended', endedBy: 'agent' });
     }
 
-    const sessionMatch = pathname.match(/^\/api\/session\/([a-f0-9]{12})\/(feedback|end|reply|typing)$/);
+    const sessionMatch = pathname.match(/^\/api\/session\/([a-f0-9]{12})\/(feedback|delivered|aborted|end|reply|typing)$/);
     if (sessionMatch && req.method === 'POST') {
       const [, key, action] = sessionMatch;
       const session = store.get(key);
@@ -517,22 +590,86 @@ function createPlanCanvasServer({
 
       if (action === 'feedback') {
         const body = await readJsonBody(req);
-        const result = store.queueFeedback(key, body.items, { endSession: Boolean(body.endSession) });
+        const session = store.get(key);
+        let items = Array.isArray(body.items) ? body.items : [];
+        const deliveryId = body.deliveryId;
+        let fingerprint = null;
+        if (deliveryId !== undefined) {
+          if (session.mode !== 'ui' || typeof deliveryId !== 'string' || !/^[a-f0-9]{32}$/.test(deliveryId)
+              || (body.endSession !== undefined && typeof body.endSession !== 'boolean')
+              || items.length !== 1 || !['edits', 'finish'].includes(items[0] && items[0].kind)
+              || Boolean(body.endSession) !== (items[0].kind === 'finish')) return sendJson(res, 400, { error: 'invalid UI delivery token or payload' });
+          fingerprint = deliveryFingerprint(items, body.endSession);
+          const receipt = session.uiDeliveries && session.uiDeliveries[deliveryId];
+          if (receipt) {
+            if (receipt.fingerprint !== fingerprint) return sendJson(res, 409, { error: 'delivery token payload changed' });
+            return sendJson(res, 200, deliveryResponse(session, receipt, session.pendingFeedback.length));
+          }
+        }
+        // Checked before any export is written: a stale tab must not replace
+        // the design a finished session already handed over.
+        if (session.status === 'ended') return sendJson(res, 409, { error: 'session already ended' });
+        if (session.mode === 'ui') {
+          try {
+            items = materializeUiExports(session, items);
+          } catch (error) {
+            const failure = exportErrorResponse(error);
+            return sendJson(res, failure.status, { error: failure.error });
+          }
+        }
+        let result;
+        try { result = store.queueFeedback(key, items, { endSession: Boolean(body.endSession), deliveryId, fingerprint }); }
+        catch { return sendJson(res, 500, { error: 'could not persist feedback' }); }
         if (!result) return sendJson(res, 409, { error: 'session already ended' });
-        wake.emit(`wake:${key}`);
-        broadcast(key, 'chat-sync', { chat: store.get(key).chat });
-        if (body.endSession) broadcast(key, 'ended', { endedBy: 'user' });
-        // A parked `await` takes the batch synchronously on the wake above, so
-        // presence is already `thinking` by now; with nobody listening it
-        // reports `queued`. Either way the browser must be told, which the
-        // original handler never did, leaving a stale pill on screen.
-        broadcastPresence(key);
+        // Acceptance is already durable. Notification failures must not turn
+        // a committed delivery into a rejection that invites a fresh token.
+        try { wake.emit(`wake:${key}`); } catch { /* accepted feedback remains discoverable */ }
+        try {
+          broadcast(key, 'chat-sync', { chat: store.get(key).chat });
+          if (body.endSession) broadcast(key, 'ended', { endedBy: 'user', ...(deliveryId ? { deliveryId, finished: items[0].kind === 'finish' } : {}) });
+          broadcastPresence(key);
+        } catch { /* accepted feedback remains discoverable */ }
+        const current = store.get(key);
+        if (deliveryId) return sendJson(res, 200, deliveryResponse(current, current.uiDeliveries[deliveryId], current.pendingFeedback.length));
         return sendJson(res, 200, {
           status: 'queued',
           accepted: result.accepted.length,
-          pending: result.pending,
+          pending: current.pendingFeedback.length,
+          batches: result.accepted.filter(item => item.kind === 'edits').map(item => ({ id: item.id, snapshotHash: item.snapshotHash, includedBatches: item.includedBatches || [], edits: item.edits.filter(edit => !edit.stale) })),
           presence: presenceFor(key)
         });
+      }
+
+      if (action === 'aborted') {
+        const { claimId } = await readJsonBody(req);
+        if (typeof claimId !== 'string' || !/^[a-f0-9]{32}$/.test(claimId)) {
+          return sendJson(res, 400, { error: 'claimId must identify the failed read' });
+        }
+        let requeued;
+        try { requeued = store.abortFeedbackDelivery(key, claimId); }
+        catch { return sendJson(res, 500, { error: 'could not persist aborted feedback delivery' }); }
+        if (requeued > 0) wake.emit(`wake:${key}`);
+        broadcastPresence(key);
+        return sendJson(res, 200, { status: 'ok', requeued, pending: store.get(key).pendingFeedback.length });
+      }
+
+      if (action === 'delivered') {
+        const { ids, claimId } = await readJsonBody(req);
+        if (!Array.isArray(ids) || !ids.length || ids.some(id => typeof id !== 'string' || !/^fb-[1-9][0-9]{0,15}$/.test(id))) {
+          return sendJson(res, 400, { error: 'ids must be a nonempty list of feedback IDs' });
+        }
+        if (claimId !== undefined && (typeof claimId !== 'string' || !/^[a-f0-9]{32}$/.test(claimId))) {
+          return sendJson(res, 400, { error: 'invalid delivery claim ID' });
+        }
+        let delivered;
+        try { delivered = store.confirmFeedback(key, ids, claimId); }
+        catch (error) {
+          log(`[plan-canvas] could not persist feedback delivery for ${key}: ${error.message}`);
+          return sendJson(res, 500, { error: 'could not persist feedback delivery' });
+        }
+        if (delivered > 0) markThinking(key);
+        broadcastPresence(key);
+        return sendJson(res, 200, { status: 'ok', delivered, pending: store.get(key).pendingFeedback.length });
       }
 
       if (action === 'end') {
@@ -542,14 +679,26 @@ function createPlanCanvasServer({
 
       if (action === 'reply') {
         const body = await readJsonBody(req);
-        if (!body.text || typeof body.text !== 'string') {
-          return sendJson(res, 400, { error: 'text is required' });
+        const session = store.get(key);
+        const ids = body.acknowledge;
+        if (ids !== undefined && (session.mode !== 'ui' || !Array.isArray(ids) || !ids.length || ids.length > 50
+            || ids.some(id => typeof id !== 'string' || !/^fb-[1-9][0-9]{0,15}$/.test(id)))) {
+          return sendJson(res, 400, { error: 'acknowledge requires known UI batch IDs' });
         }
-        const entry = store.addAgentReply(key, body.text);
+        if (body.text !== undefined && (typeof body.text !== 'string' || !body.text.trim())) {
+          return sendJson(res, 400, { error: 'text must be a nonempty string' });
+        }
+        if (body.text === undefined && ids === undefined) return sendJson(res, 400, { error: 'text is required' });
+        let acknowledgment = null;
+        try {
+          if (ids) acknowledgment = acknowledgeUiBatches(session, ids, true, body.text);
+        } catch { return sendJson(res, 500, { error: 'could not persist UI acknowledgment' }); }
+        if (ids && acknowledgment === null) return sendJson(res, 400, { error: 'unknown UI batch ID' });
+        const entry = ids ? acknowledgment.entry : store.addAgentReply(key, body.text);
         clearAgentActivity(key);
         broadcast(key, 'chat-sync', { chat: store.get(key).chat });
         broadcastPresence(key);
-        return sendJson(res, 200, { status: 'sent', at: entry.at });
+        return sendJson(res, 200, { status: 'sent', ...(entry ? { at: entry.at } : {}) });
       }
 
       // Agents drive the chat indicator explicitly: `thinking` while they work,
@@ -581,7 +730,8 @@ function createPlanCanvasServer({
       connection: 'keep-alive'
     });
     res.write(`event: chat-sync\ndata: ${JSON.stringify({ chat: session.chat })}\n\n`);
-    res.write(`event: presence\ndata: ${JSON.stringify({ state: presenceFor(key) })}\n\n`);
+    res.write(`event: presence\ndata: ${JSON.stringify(presencePayload(key))}\n\n`);
+    if (session.mode === 'ui') res.write(`event: ui-ack\ndata: ${JSON.stringify({ batches: session.uiAcknowledged || [] })}\n\n`);
     if (!sseClients.has(key)) sseClients.set(key, new Set());
     sseClients.get(key).add(res);
     lastPresence.set(key, presenceFor(key));
@@ -621,7 +771,10 @@ function createPlanCanvasServer({
         });
         return sendHtml(res, 200, html, { csp: 'artifact' });
       }
-      const sdkTag = '<script src="/sdk.js"></script>';
+      try { acknowledgeUiSnapshot(session, content); } catch { /* readable snapshots remain available while acknowledgment persistence recovers */ }
+      const sdkTag = session.mode === 'ui'
+        ? `<script src="/ui-editor.js" data-ecc-ui-canvas="editor" data-source-sha256="${crypto.createHash('sha256').update(content).digest('hex')}"></script>`
+        : '<script src="/sdk.js"></script>';
       const injected = content.includes('</body>')
         ? content.replace('</body>', `${sdkTag}\n</body>`)
         : `${content}\n${sdkTag}`;
@@ -696,11 +849,12 @@ function createPlanCanvasServer({
           res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
           return res.end(artifactSdkJs());
         }
+        if (req.method === 'GET' && serveUiAsset(pathname, res)) return undefined;
         const canvasMatch = pathname.match(/^\/canvas\/([a-f0-9]{12})$/);
         if (req.method === 'GET' && canvasMatch) {
           const session = store.get(canvasMatch[1]);
           if (!session) return sendHtml(res, 404, '<h1>Unknown session</h1>');
-          return sendHtml(res, 200, renderCanvasHtml(session));
+          return sendHtml(res, 200, session.mode === 'ui' ? renderUiCanvasHtml(session) : renderCanvasHtml(session));
         }
         const eventsMatch = pathname.match(/^\/events\/([a-f0-9]{12})$/);
         if (req.method === 'GET' && eventsMatch) {

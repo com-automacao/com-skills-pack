@@ -86,7 +86,11 @@ const {
   dirGateKey,
   getDirGates,
   mergeDirGates,
-  capDirGates
+  capDirGates,
+  isDeniedCall,
+  getBatchLocks,
+  mergeBatchLocks,
+  capBatchLocks
 } = require('../lib/gateguard-state');
 
 // Session state — scoped per session to avoid cross-session races.
@@ -1524,7 +1528,31 @@ function isDestructiveFindExecCommand(argv) {
   return Boolean(sub && sub.command === 'reset' && sub.rest.includes('--hard'));
 }
 
-function isDestructiveBash(command) {
+// Search tools read their pattern as data: `grep -r truncate src/` runs no SQL.
+// The SQL exemption applies only when the whole command is provably passive:
+// one bare grep/rg, optionally piped into display filters, with no other shell
+// syntax. Anything else keeps the conservative whole-command SQL match.
+const SQL_SEARCH_COMMANDS = new Set(['grep', 'egrep', 'fgrep', 'rg']);
+const SQL_PASSIVE_PIPE_TARGETS = new Set([...SQL_SEARCH_COMMANDS, 'head', 'tail', 'wc', 'cut']);
+function isPassiveSearchPipeline(raw) {
+  // Expansions and escapes stay active inside double quotes and can rebuild options.
+  if (/[$`\\]/.test(raw)) return false;
+  // Quoted text is literal; outside it, separators, redirections, groups, braces and globs could hide execution or writes.
+  const unquoted = stripQuotedStrings(raw);
+  if (/[\n\r;&<>(){}*?[\]'"]|\|\|/.test(unquoted.replace(/''|""/g, ''))) return false;
+  // rg launches programs via --pre/--hostname-bin, even when the option is quoted.
+  if (/--(?:pre|hostname-bin)\b/.test(raw.replace(/["']/g, ''))) return false;
+  // Inherited ripgrep configuration can also launch a preprocessor. Only a
+  // leading --no-config is unambiguously an option, rather than another
+  // option's value or a filename after --. Apply this to downstream rg too.
+  if (process.env.RIPGREP_CONFIG_PATH && quoteAwareSegments(raw).some(
+    words => words[0] === 'rg' && words[1] !== '--no-config'
+  )) return false;
+  const segments = unquoted.split('|').map(segment => segment.trim().split(/\s+/)[0]);
+  return SQL_SEARCH_COMMANDS.has(segments[0]) && segments.slice(1).every(name => SQL_PASSIVE_PIPE_TARGETS.has(name));
+}
+
+function isDestructiveBash(command, { searchExemption = false } = {}) {
   // SQL phrases live in command bodies, not as flag-bearing
   // arguments, so we still match them by regex - but on the input
   // after quoting AND subshell delimiters are normalized so phrases
@@ -1534,7 +1562,8 @@ function isDestructiveBash(command) {
   // command. dd is no longer part of this regex — see DESTRUCTIVE_SQL.
   const executable = stripHeredocBodies(raw);
   const flattened = explodeSubshells(stripQuotedStrings(executable));
-  if (DESTRUCTIVE_SQL.test(flattened)) return true;
+  const sqlIsData = searchExemption && isPassiveSearchPipeline(raw);
+  if (!sqlIsData && DESTRUCTIVE_SQL.test(flattened)) return true;
 
   // Operator-supplied additional destructive patterns. Same scope as the
   // built-in SQL regex: matched against the quote-stripped, subshell-
@@ -1561,7 +1590,7 @@ function isDestructiveBash(command) {
   const segments = bodies.flatMap(splitCommandSegments);
   for (const segment of segments) {
     const stripped = stripQuotedStrings(segment);
-    if (DESTRUCTIVE_SQL.test(stripped)) return true;
+    if (!sqlIsData && DESTRUCTIVE_SQL.test(stripped)) return true;
     if (extra && extra.test(stripped)) return true;
     if (isDestructiveRmOrGit(tokenize(segment))) return true;
   }
@@ -1588,7 +1617,8 @@ function classifyDestructiveCommand(toolName, command) {
   if (normalizedTool !== 'bash' && normalizedTool !== 'powershell') return [];
 
   const findings = [
-    ...(isDestructiveBash(command) ? ['gateguard.bash-compatible-destructive'] : []),
+    // The search exemption follows Bash quoting rules, so PowerShell keeps the conservative SQL match.
+    ...(isDestructiveBash(command, { searchExemption: normalizedTool === 'bash' }) ? ['gateguard.bash-compatible-destructive'] : []),
     ...(normalizedTool === 'powershell' ? classifyPowerShellDestructiveCommand(command) : []),
   ];
   return [...new Set(findings)];
@@ -1710,6 +1740,7 @@ function saveState(state) {
     let mergedDenials = getDenialCount(state);
     let mergedCredited = getCreditedCount(state);
     let mergedDirGates = getDirGates(state);
+    let mergedBatchLocks = getBatchLocks(state);
     let mergedDenialsByClass = getClassCounts(state, 'denials_by_class');
     let mergedCreditedByClass = getClassCounts(state, 'credited_by_class');
     let mergedSiblingAllows = getSiblingAllowCount(state);
@@ -1729,6 +1760,7 @@ function saveState(state) {
         mergedDenials = Math.max(mergedDenials, getDenialCount(diskState));
         mergedCredited = Math.max(mergedCredited, getCreditedCount(diskState));
         mergedDirGates = mergeDirGates(getDirGates(diskState), mergedDirGates);
+        mergedBatchLocks = mergeBatchLocks(getBatchLocks(diskState), mergedBatchLocks);
         mergedDenialsByClass = mergeClassCounts(getClassCounts(diskState, 'denials_by_class'), mergedDenialsByClass);
         mergedCreditedByClass = mergeClassCounts(getClassCounts(diskState, 'credited_by_class'), mergedCreditedByClass);
         mergedSiblingAllows = Math.max(mergedSiblingAllows, getSiblingAllowCount(diskState));
@@ -1746,6 +1778,7 @@ function saveState(state) {
       fact_force_denials: mergedDenials,
       fact_force_credited: mergedCredited,
       dir_gates: capDirGates(mergedDirGates),
+      batch_locks: capBatchLocks(mergedBatchLocks),
       denials_by_class: mergedDenialsByClass,
       credited_by_class: mergedCreditedByClass,
       sibling_allows: mergedSiblingAllows,
@@ -1757,20 +1790,8 @@ function saveState(state) {
     // Atomic write: temp file + rename prevents partial reads
     tmpFile = `${stateFile}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
     fs.writeFileSync(tmpFile, JSON.stringify(finalState, null, 2), 'utf8');
-    try {
-      fs.renameSync(tmpFile, stateFile);
-    } catch (error) {
-      if (error && (error.code === 'EEXIST' || error.code === 'EPERM')) {
-        try {
-          fs.unlinkSync(stateFile);
-        } catch (_) {
-          /* ignore */
-        }
-        fs.renameSync(tmpFile, stateFile);
-      } else {
-        throw error;
-      }
-    }
+    // Failed replacement must leave the previous snapshot intact.
+    fs.renameSync(tmpFile, stateFile);
     tmpFile = null;
     return true;
   } catch (_) {
@@ -1857,7 +1878,7 @@ function markCheckedWith(key, update) {
   return { ok: saveState(state), value };
 }
 
-function markCheckedAndCountDenial(key, { cls, dirGate, cap = Number.POSITIVE_INFINITY } = {}) {
+function markCheckedAndCountDenial(key, { cls, dirGate, denied = null, cap = Number.POSITIVE_INFINITY } = {}) {
   const { ok, value: denials } = markCheckedWith(key, state => {
     if (getDenialCount(state) >= cap) {
       return { state: { ...state, cap_allows: getCapAllowCount(state) + 1 }, value: null };
@@ -1868,8 +1889,17 @@ function markCheckedAndCountDenial(key, { cls, dirGate, cap = Number.POSITIVE_IN
       fact_force_denials: ordinal,
       ...(cls ? { denials_by_class: incrementClassCount(getClassCounts(state, 'denials_by_class'), cls) } : {}),
       ...(dirGate
-        ? { dir_gates: withEntry(getDirGates(state), dirGate.key, { turn: dirGate.turn || null, at: Date.now(), first: dirGate.first, ordinal }) }
-        : {})
+        ? {
+            dir_gates: withEntry(getDirGates(state), dirGate.key, {
+              turn: dirGate.turn || null,
+              at: Date.now(),
+              first: dirGate.first,
+              ordinal,
+              ...(denied ? { call: denied.call, seen: denied.seen, ...(denied.batch ? { batch: denied.batch } : {}) } : {})
+            })
+          }
+        : {}),
+      ...(denied ? { batch_locks: withEntry(getBatchLocks(state), key, { ...denied, at: Date.now() }) } : {})
     };
     return { state: next, value: ordinal };
   });
@@ -2094,18 +2124,53 @@ const READ_ONLY_GIT_SUBCOMMANDS = new Map([
 
 // --- Gate messages ---
 
+// Closing line of every full fact-forcing denial. The gate never reads the
+// assistant's text, so facts written before a denial, even in the message
+// that sent the call, do not count. Saying so keeps agents from writing
+// them once in advance and again after the denial (#4242).
+const PRIOR_FACTS_NOTICE = 'Facts stated before this denial, including in the message that sent this call, are not counted. ';
+const RETRY_LINE = PRIOR_FACTS_NOTICE + 'Present the facts in your reply now, then retry the same operation.';
+const DESTRUCTIVE_RETRY_LINE = PRIOR_FACTS_NOTICE +
+  'Present the facts in your reply now, then resend the identical command verbatim (any edit, added flag, chained command, or split path counts as a new attempt).';
+
 /**
- * Batch-consistency warning (#3136). A first-touch denial marks the file
- * checked so the retry passes; a parallel batch of edits to one
- * not-yet-touched file therefore partially applies (first call denied,
- * siblings allowed). Hooks see calls one at a time and cannot lock a
- * batch, so the denial must say this out loud: name the file and tell
- * the agent that siblings may already have been applied.
+ * Batch-consistency note (#3136, #3936). A first-touch denial marks the
+ * file checked so the retry passes. When the pending call's batch is found
+ * in the transcript, the denial also locks the file for that batch, so the
+ * later siblings are denied too (`locked`), but earlier allowed edits are
+ * never rolled back. Otherwise
+ * the hook cannot tell siblings from the retry, so the denial says out
+ * loud that siblings may already have been applied.
+ * see docs/gateguard/design-notes.md#same-batch-siblings
  */
-function batchSiblingWarning(safePath) {
+function batchSiblingWarning(safePath, locked = false) {
+  if (locked) {
+    return (
+      `Other edits to ${safePath} from this batch are denied too. Earlier edits may already have been applied. ` +
+      'Re-read the file and resend every denied edit with the retry.'
+    );
+  }
   return (
     `If this call was sent in a parallel batch, other edits to ${safePath} from that batch ` +
     'may already have been applied. Re-read the file before building on them.'
+  );
+}
+
+/** see docs/gateguard/design-notes.md#sibling-collapse */
+function sameBatchSiblingGateMsg(filePath, gate) {
+  return (
+    `[Fact-Forcing Gate] The write of ${sanitizePath(gate.first)} in this same batch was denied at first touch, ` +
+    `so the new file ${sanitizePath(filePath)} in the same directory is denied too. ` +
+    'Present the facts that denial asked for, then resend every denied write from this batch.'
+  );
+}
+
+function sameBatchGateMsg(filePath) {
+  const safe = sanitizePath(filePath);
+  return (
+    `[Fact-Forcing Gate] An earlier edit to ${safe} in this same batch was denied at first touch, ` +
+    `so this one is denied too. Earlier edits may already have been applied. ` +
+    'Re-read the file, present the facts that denial asked for, then resend every denied edit to this file from this batch.'
   );
 }
 
@@ -2114,7 +2179,7 @@ function questionOptions() {
   return { externalContract: ECC_ENABLE_VALUES.has(normalizeEnvValue(process.env.GATEGUARD_EXTERNAL_CONTRACT_QUESTION)) };
 }
 
-function firstTouchGateMsg(filePath, isWrite, cls, profile) {
+function firstTouchGateMsg(filePath, isWrite, cls, profile, locked = false) {
   const safe = sanitizePath(filePath);
   const questions = questionIdsFor(cls, isWrite, profile, questionOptions()).map(questionText);
   return [
@@ -2124,9 +2189,9 @@ function firstTouchGateMsg(filePath, isWrite, cls, profile) {
     '',
     ...questions.map((question, index) => `${index + 1}. ${question}`),
     '',
-    batchSiblingWarning(safe),
+    batchSiblingWarning(safe, locked),
     '',
-    'Present the facts, then retry the same operation.'
+    RETRY_LINE
   ].join('\n');
 }
 
@@ -2135,13 +2200,13 @@ function firstTouchGateMsg(filePath, isWrite, cls, profile) {
  * (#2142). Carries the denial ordinal so consecutive denials differ
  * textually, and a one-line recovery hint instead of the multi-line block.
  */
-function condensedGateMsg(action, filePath, ordinal, { cls = 'code', targetNote = '', profile = null, missNote = '' } = {}) {
+function condensedGateMsg(action, filePath, ordinal, { cls = 'code', targetNote = '', profile = null, missNote = '', locked = false } = {}) {
   const safe = sanitizePath(filePath);
   const hint = condensedHintFor(cls, action === 'creation', profile, questionOptions());
   return (
     `[Fact-Forcing Gate] (denial #${ordinal} this session) First ${action} of ${safe}: ` +
     `${hint} ` +
-    `${batchSiblingWarning(safe)} ` +
+    `${batchSiblingWarning(safe, locked)} ` +
     (missNote ? `${missNote} ` : '') +
     (targetNote ? `${targetNote} ` : '') +
     (showRecoveryHints()
@@ -2152,7 +2217,6 @@ function condensedGateMsg(action, filePath, ordinal, { cls = 'code', targetNote 
 
 const SENSITIVE_TARGET_NOTE = 'Sensitive target: prior-search credit, sibling collapse, and the denial cap do not apply.';
 const HARD_LINKED_TARGET_NOTE = 'Hard-linked target: prior-search credit, sibling collapse, and the denial cap do not apply.';
-const RETRY_LINE = 'Present the facts, then retry the same operation.';
 
 function withNoteBeforeRetry(message, note) {
   if (!note) return message;
@@ -2172,7 +2236,7 @@ function denialReason(sensitive, linked, missNote, miss) {
   return missNote ? `near-miss:${miss.reason}` : 'first-touch';
 }
 
-function firstTouchDenial(filePath, { isWrite, denials, cls, sensitive, linked = false, profile, miss, reason }) {
+function firstTouchDenial(filePath, { isWrite, denials, cls, sensitive, linked = false, profile, miss, reason, locked = false }) {
   const targetNote = restrictedTargetNote(sensitive, linked);
   const missNote = targetNote ? '' : closestMissNote(miss);
   recordDecision('deny', reason || denialReason(sensitive, linked, missNote, miss), {
@@ -2184,9 +2248,9 @@ function firstTouchDenial(filePath, { isWrite, denials, cls, sensitive, linked =
   });
   if (denials > getFullDenialBudget()) {
     const action = isWrite ? 'creation' : 'edit';
-    return denyResult(condensedGateMsg(action, filePath, denials, { cls, targetNote, profile, missNote }), { includeRecoveryHint: false });
+    return denyResult(condensedGateMsg(action, filePath, denials, { cls, targetNote, profile, missNote, locked }), { includeRecoveryHint: false });
   }
-  const message = withNoteBeforeRetry(firstTouchGateMsg(filePath, isWrite, cls, profile), missNote);
+  const message = withNoteBeforeRetry(firstTouchGateMsg(filePath, isWrite, cls, profile, locked), missNote);
   return denyResult(targetNote ? withNoteBeforeRetry(message, targetNote) : message, {
     narrowRecoveryHint: EDIT_WRITE_NARROW_RECOVERY_HINT
   });
@@ -2202,7 +2266,7 @@ function destructiveBashMsg() {
     '2. Write a one-line rollback procedure',
     "3. Quote the user's current instruction verbatim",
     '',
-    'Present the facts, then retry the same operation.'
+    DESTRUCTIVE_RETRY_LINE
   ].join('\n');
 }
 
@@ -2216,7 +2280,7 @@ function routineShellMsg(toolName) {
     '1. The current user request in one sentence',
     '2. What this specific command verifies or produces',
     '',
-    'Present the facts, then retry the same operation.'
+    RETRY_LINE
   ].join('\n');
 }
 
@@ -2262,12 +2326,15 @@ function denyResult(reason, options = {}) {
   };
 }
 
+const STATE_PERSISTENCE_WARNING = '[Fact-Forcing Gate] GateGuard state could not be persisted. Check GATEGUARD_STATE_DIR or filesystem permissions.';
+
+function withPersistenceWarning(result, persisted) {
+  return persisted ? result : { ...result, stderr: STATE_PERSISTENCE_WARNING };
+}
+
 function allowWithStateWarning() {
   recordDecision('pass', 'state-error');
-  return {
-    stderr: '[Fact-Forcing Gate] GateGuard state could not be persisted; allowing this operation to avoid a permanent retry loop. Check GATEGUARD_STATE_DIR or filesystem permissions.',
-    exitCode: 0
-  };
+  return { stderr: `${STATE_PERSISTENCE_WARNING} Allowing this operation to avoid a permanent retry loop.`, exitCode: 0 };
 }
 
 // --- Prior-search credit ---
@@ -2561,8 +2628,63 @@ function gateSingleEdit(ctx) {
   const fileKey = canonicalPathKey(filePath, data);
   if (!isChecked([fileKey, filePath])) return firstTouchSingleEdit(ctx, filePath, fileKey);
 
+  const { denial, persisted } = sameBatchDenial(ctx, filePath, fileKey);
+  if (denial) return withPersistenceWarning(denial, persisted);
+  if (!persisted) return allowWithStateWarning();
+
   recordDecision('pass-checked', 'checked', { target: filePath });
   return rawInput; // allow
+}
+
+// --- Same-batch siblings ---
+// see docs/gateguard/design-notes.md#same-batch-siblings
+
+/** The pending call as a denial records it; null when it could not be told apart later. */
+function pendingDeniedCall(ctx) {
+  const denied = turnScan().deniedCallFor(ctx.getTurnScan(), ctx.data);
+  // Ids the state file would drop on read are not recorded, so no denial promises a lock it cannot keep.
+  return isDeniedCall(denied) ? denied : null;
+}
+
+/** Positive evidence ending inference, rather than absence caused by a clipped tail. */
+function inferenceEnded(scan, denied) {
+  if (!denied.turn || !scan || !(scan.resultIds instanceof Set) || !(scan.batchIds instanceof Map) || currentTurnId(scan) !== denied.turn) return false;
+  if (scan.resultIds.has(denied.call)) return true;
+  const newest = scan.newestMessageId;
+  const previous = denied.batch || scan.batchIds.get(denied.call) || denied.seen;
+  return typeof newest === 'string' && newest !== '' && newest !== previous;
+}
+
+/** Batch membership and whether observed settlement could be persisted. */
+function inDeniedBatch(ctx, denied) {
+  if (!isDeniedCall(denied)) return { sameBatch: false, persisted: true };
+  const scan = ctx.getTurnScan();
+  const located = scan && scan.batchIds instanceof Map ? scan.batchIds.get(denied.call) : null;
+  const batch = denied.batch || (typeof located === 'string' && located.length <= 128 && located ? located : undefined);
+  const ended = denied.inference_ended === true || inferenceEnded(scan, denied);
+  const enriched = { ...denied, ...(batch ? { batch } : {}), ...(ended ? { inference_ended: true } : {}) };
+  let persisted = true;
+  if (batch !== denied.batch || (ended && denied.inference_ended !== true)) {
+    const state = loadState();
+    const enrich = entries => Object.fromEntries(Object.entries(entries).map(([key, entry]) => [
+      key, entry.call === denied.call && entry.turn === denied.turn
+        ? { ...entry, ...(batch ? { batch } : {}), ...(ended ? { inference_ended: true } : {}) }
+        : entry
+    ]));
+    const next = { ...state, batch_locks: enrich(getBatchLocks(state)), dir_gates: enrich(getDirGates(state)) };
+    persisted = saveState(next) || saveState(next);
+  }
+  return { sameBatch: turnScan().isSameBatchAsDenied(scan, ctx.data, enriched), persisted };
+}
+
+/** Deny a checked file's edit when it comes from the batch whose first touch was denied. */
+function sameBatchDenial(ctx, filePath, fileKey) {
+  const locks = getBatchLocks(loadState());
+  if (!Object.hasOwn(locks, fileKey)) return { denial: null, persisted: true };
+  const { sameBatch, persisted } = inDeniedBatch(ctx, locks[fileKey]);
+  if (!sameBatch) return { denial: null, persisted };
+  recordDecision('batch-deny', 'same-batch', { target: filePath, key: fileKey });
+  return { denial: denyResult(sameBatchGateMsg(filePath), { includeRecoveryHint: false }), persisted };
 }
 
 function singleEditProfile(ctx, filePath, cls, restricted) {
@@ -2605,6 +2727,14 @@ function firstTouchSingleEdit(ctx, filePath, fileKey) {
     return { additionalContext: trivialNote(filePath), exitCode: 0 };
   }
   const { sibling, dirGate } = newFileCollapse(ctx, filePath, cls, isNewFile, restricted);
+  const siblingBatch = sibling ? inDeniedBatch(ctx, sibling) : { sameBatch: false, persisted: true };
+  if (siblingBatch.sameBatch) {
+    // The gate was opened by a denial in this call's own batch, which the model
+    // has not read yet. Nothing is marked checked: the resend collapses.
+    recordDecision('batch-deny', 'same-batch-dir', { target: filePath, cls, sensitive, profile });
+    return withPersistenceWarning(denyResult(sameBatchSiblingGateMsg(filePath, sibling), { includeRecoveryHint: false }), siblingBatch.persisted);
+  }
+  if (!siblingBatch.persisted) return allowWithStateWarning();
   if (sibling) {
     if (!markCheckedAndCountSibling(fileKey)) {
       return allowWithStateWarning();
@@ -2613,7 +2743,8 @@ function firstTouchSingleEdit(ctx, filePath, fileKey) {
     return { additionalContext: siblingNote(sibling), exitCode: 0 };
   }
   const cap = restricted ? Number.POSITIVE_INFINITY : getMaxDenialBudget();
-  const { ok, denials } = markCheckedAndCountDenial(fileKey, { cls, dirGate, cap });
+  const denied = pendingDeniedCall(ctx);
+  const { ok, denials } = markCheckedAndCountDenial(fileKey, { cls, dirGate, denied, cap });
   if (!ok) {
     return allowWithStateWarning();
   }
@@ -2623,7 +2754,7 @@ function firstTouchSingleEdit(ctx, filePath, fileKey) {
     return rawInput;
   }
   const miss = restricted ? null : findClosestMiss(getTurnScan(), filePath, isNewFile, data);
-  return firstTouchDenial(filePath, { isWrite: toolName === 'Write', denials, cls, sensitive, linked, profile, miss });
+  return firstTouchDenial(filePath, { isWrite: toolName === 'Write', denials, cls, sensitive, linked, profile, miss, locked: denied !== null });
 }
 
 // --- MultiEdit ---
@@ -2634,6 +2765,7 @@ function gateMultiEdit(ctx) {
   if (inSubagent) return gateMultiEditSubagent(edits, data, rawInput);
 
   const batch = { notes: [], trivialKeys: new Set() };
+  let persisted = true;
   for (const edit of edits) {
     const filePath = (edit && edit.file_path) || '';
     const exempt = exemptReason(filePath, data);
@@ -2644,16 +2776,19 @@ function gateMultiEdit(ctx) {
     const fileKey = canonicalPathKey(filePath, data);
     if (batch.trivialKeys.has(fileKey)) continue;
     if (isChecked([fileKey, filePath])) {
+      const checked = sameBatchDenial(ctx, filePath, fileKey);
+      persisted = persisted && checked.persisted;
+      if (checked.denial) return withPersistenceWarning(checked.denial, persisted);
       recordDecision('pass-checked', 'checked', { target: filePath, key: fileKey });
       continue;
     }
     const result = firstTouchMultiEdit(ctx, edits, filePath, fileKey, batch);
-    if (result) return result;
+    if (result) return withPersistenceWarning(result, persisted);
   }
   if (batch.notes.length > 0) {
-    return { additionalContext: batch.notes, exitCode: 0 };
+    return withPersistenceWarning({ additionalContext: batch.notes, exitCode: 0 }, persisted);
   }
-  return rawInput; // allow
+  return persisted ? rawInput : allowWithStateWarning(); // allow
 }
 
 function gateMultiEditSubagent(edits, data, rawInput) {
@@ -2695,7 +2830,8 @@ function firstTouchMultiEdit(ctx, edits, filePath, fileKey, batch) {
     return null;
   }
   const cap = restricted ? Number.POSITIVE_INFINITY : getMaxDenialBudget();
-  const { ok, denials } = markCheckedAndCountDenial(fileKey, { cls, cap });
+  const denied = pendingDeniedCall(ctx);
+  const { ok, denials } = markCheckedAndCountDenial(fileKey, { cls, denied, cap });
   if (!ok) {
     return allowWithStateWarning();
   }
@@ -2705,7 +2841,7 @@ function firstTouchMultiEdit(ctx, edits, filePath, fileKey, batch) {
     return null;
   }
   const miss = restricted ? null : findClosestMiss(getTurnScan(), filePath, false, data);
-  return firstTouchDenial(filePath, { isWrite: false, denials, cls, sensitive, linked, profile, miss });
+  return firstTouchDenial(filePath, { isWrite: false, denials, cls, sensitive, linked, profile, miss, locked: denied !== null });
 }
 
 // --- Bash / PowerShell ---
