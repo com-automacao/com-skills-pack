@@ -2,7 +2,7 @@
 
 _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 
-Última verificação: **2026-12-26 17:00 UTC**
+Última verificação: **2026-12-27 17:32 UTC**
 
 | Fonte | Repositório | Licença | Modo | Itens | Commit | Atualizado em | Estado |
 |---|---|---|---|---:|---|---|---|
@@ -13,21 +13,21 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 | `design-dna` | [zanwei/design-dna](https://github.com/zanwei/design-dna) | MIT | copiado | 4 | [`593e39b`](https://github.com/zanwei/design-dna/commit/593e39bc9e3652734653bd75544a333d7d43615e) | 2026-10-13 16:22 UTC | 🟢 ok |
 | `img2threejs` | [img2threejs/img2threejs](https://github.com/img2threejs/img2threejs) | Apache-2.0 | copiado | 8 | [`eabbda4`](https://github.com/img2threejs/img2threejs/commit/eabbda4d282e8005c48ea7d3e31637ea37bd2200) | 2026-12-08 22:28 UTC | 🔴 bloqueado |
 | `scroll-craft` | [nateherkai/scroll-craft](https://github.com/nateherkai/scroll-craft) | MIT | copiado | 1 | [`75d81f7`](https://github.com/nateherkai/scroll-craft/commit/75d81f74e83692add18cd7a8a8e078b8a887a579) | 2026-10-13 16:22 UTC | 🟢 ok |
-| `mattpocock-skills` | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | copiado | 1 | [`688f28b`](https://github.com/mattpocock/skills/commit/688f28b1fffc493a91d0d92f4a41ec1a8a853194) | 2026-12-23 17:57 UTC | 🟢 ok |
+| `mattpocock-skills` | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT | copiado | 1 | [`c00d736`](https://github.com/mattpocock/skills/commit/c00d7366b32ef2322bdf338c32962d7599c189d9) | 2026-12-27 17:28 UTC | 🟢 ok |
 | `knowledge-work-plugins` | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | Apache-2.0 | copiado | 11 | [`cda82fc`](https://github.com/anthropics/knowledge-work-plugins/commit/cda82fc853026cda5cfac488ea6d931cf5c89859) | 2026-12-19 15:58 UTC | 🟢 ok |
 | `anthropic-skills` | [anthropics/skills](https://github.com/anthropics/skills) | NONE | copiado | 2 | [`719bc4d`](https://github.com/anthropics/skills/commit/719bc4d770751e89b8937629f83a2f87bcdef070) | 2026-12-23 17:57 UTC | 🟢 ok |
 | `base44` | [base44/skills](https://github.com/base44/skills) | MIT | copiado | 5 | [`a109392`](https://github.com/base44/skills/commit/a109392cb72b0bea8ed639a995dfc01ca3455638) | 2026-12-24 17:49 UTC | 🟢 ok |
 | `ruflo` | [ruvnet/ruflo](https://github.com/ruvnet/ruflo) | MIT | copiado | 36 | [`497369c`](https://github.com/ruvnet/ruflo/commit/497369ce8b090225285708bc6aaa2e2f89926465) | 2026-12-22 18:03 UTC | 🟢 ok |
-| `ai-memory` | [akitaonrails/ai-memory](https://github.com/akitaonrails/ai-memory) | MIT | copiado | 1 | [`2e26980`](https://github.com/akitaonrails/ai-memory/commit/2e26980f16023dd41f19754c29afd38dfa44819c) | 2026-12-25 17:51 UTC | 🟢 ok |
+| `ai-memory` | [akitaonrails/ai-memory](https://github.com/akitaonrails/ai-memory) | MIT | copiado | 1 | [`24e7e53`](https://github.com/akitaonrails/ai-memory/commit/24e7e530eda0de3d43f074a70299aa71b1a61a5a) | 2026-12-27 17:28 UTC | 🟢 ok |
 | `codeigniter-skills` | [yasserstudio/codeigniter-skills](https://github.com/yasserstudio/codeigniter-skills) | MIT | copiado | 1 | [`19acc9f`](https://github.com/yasserstudio/codeigniter-skills/commit/19acc9fff91807d761f2296bae51165ebad761c1) | 2026-11-18 13:21 UTC | 🟢 ok |
 | `find-skills` | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT | copiado | 1 | [`cf40f6e`](https://github.com/vercel-labs/skills/commit/cf40f6eb937e8ec9212250622e95d59b276f6802) | 2026-12-23 17:57 UTC | 🟢 ok |
-| `rea` | [morluto/rea](https://github.com/morluto/rea) | MIT | copiado | 1 | [`77dd5bc`](https://github.com/morluto/rea/commit/77dd5bc4c818bbfde611b38779832211499c6ce1) | 2026-12-26 16:56 UTC | 🟢 ok |
+| `rea` | [morluto/rea](https://github.com/morluto/rea) | MIT | copiado | 1 | [`d40c6bb`](https://github.com/morluto/rea/commit/d40c6bb00fd6ba25dd2decbf6529a25c1e3e5b94) | 2026-12-27 17:28 UTC | 🟢 ok |
 | `superpowers` | [obra/superpowers](https://github.com/obra/superpowers) | MIT | copiado | 3 | [`522986d`](https://github.com/obra/superpowers/commit/522986dabe61efd8bee711a6ffe30df679cf6195) | 2026-12-12 04:16 UTC | 🟢 ok |
 | `context7` | [upstash/context7](https://github.com/upstash/context7) | MIT | copiado | 1 | [`3925157`](https://github.com/upstash/context7/commit/3925157a3b3e931f5e8fc8538d2c6ba73568f2b8) | 2026-12-25 17:52 UTC | 🟢 ok |
 | `text-to-cad` | [earthtojake/text-to-cad](https://github.com/earthtojake/text-to-cad) | MIT | copiado | 3 | [`2909a73`](https://github.com/earthtojake/text-to-cad/commit/2909a73bba04530e80b724928af8c2386752e88b) | 2026-11-09 21:27 UTC | 🔴 bloqueado |
 | `security-audit` | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | MIT | copiado | 1 | [`c1c8a8c`](https://github.com/cloudflare/security-audit-skill/commit/c1c8a8c1471069fb0e188eeaff69b8e8db6564a8) | 2026-11-04 12:51 UTC | 🔴 bloqueado |
 | `ponytail` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | MIT | copiado | 3 | [`386199a`](https://github.com/DietrichGebert/ponytail/commit/386199a97450e45314772049c268b9a7f1312380) | 2026-12-10 01:37 UTC | 🔴 bloqueado |
-| `illumi` | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | MIT | copiado | 15 | [`fbe6ed9`](https://github.com/jakubkrehel/skills/commit/fbe6ed9e134a8179a079e416c3111af30b0c13f5) | 2026-12-26 16:57 UTC | 🟢 ok |
+| `illumi` | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | MIT | copiado | 15 | [`0c1a632`](https://github.com/jakubkrehel/skills/commit/0c1a63218beb7600046ab5e8b5bd6b6518468a36) | 2026-12-27 17:29 UTC | 🟢 ok |
 | `ecc` | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT | copiado | 249 | [`bf100d5`](https://github.com/affaan-m/ECC/commit/bf100d562a6643406a67a0ec3c63a6b68058112f) | 2026-12-16 05:08 UTC | 🔴 bloqueado |
 | `ecc-full` | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT | copiado | 82 | [`3f14a10`](https://github.com/affaan-m/ECC/commit/3f14a103a8694e51c1df9a806217a6d0b5f7a6f7) | 2026-11-17 19:53 UTC | 🔴 bloqueado |
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | copiado | 4 | [`6b31da1`](https://github.com/pbakaus/impeccable/commit/6b31da1dc1b88259f599e00dd33099cf17b0dda2) | 2026-12-10 01:37 UTC | 🔴 bloqueado |
@@ -37,7 +37,7 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 | `ub-mode` | [unclebob/ub-mode](https://github.com/unclebob/ub-mode) | MIT | copiado | 2 | [`3da62bf`](https://github.com/unclebob/ub-mode/commit/3da62bf3fcfd2034de41f30d920d2739e566171f) | 2026-11-09 18:18 UTC | 🟢 ok |
 | `video-shotcraft` | [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) | Apache-2.0 | copiado | 15 | [`24243ef`](https://github.com/Vincentwei1021/video-shotcraft/commit/24243efc76d8b73f5d21345f3bd077eb68ad7777) | 2026-12-10 12:48 UTC | 🔴 bloqueado |
 | `video-cleanup` | [Mehdi-Ks/video-cleanup](https://github.com/Mehdi-Ks/video-cleanup) | MIT | copiado | 5 | [`658cbb0`](https://github.com/Mehdi-Ks/video-cleanup/commit/658cbb0ce27648b36976912645033d84349cfe48) | 2026-11-24 19:59 UTC | 🟢 ok |
-| `emil-skills` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | MIT | copiado | 4 | [`82d613b`](https://github.com/emilkowalski/skills/commit/82d613b20ae1ef6e8c1951232d8f8edabf784f95) | 2026-12-17 17:20 UTC | 🟢 ok |
+| `emil-skills` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | MIT | copiado | 4 | [`3ee2f06`](https://github.com/emilkowalski/skills/commit/3ee2f065beba5b627beba0217d79d17b9c2a8423) | 2026-12-27 17:32 UTC | 🟢 ok |
 | `lgpd-skills` | [goul4rt/lgpd-skills](https://github.com/goul4rt/lgpd-skills) | MIT | copiado | 5 | [`a6ba081`](https://github.com/goul4rt/lgpd-skills/commit/a6ba081a5d99e2dfb52ab6a25f199eb31846140b) | 2026-12-01 00:07 UTC | 🔴 bloqueado |
 
 ## Skills disponíveis na origem e ainda não incluídas
@@ -461,23 +461,17 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 - `ecc-full`: [skills/x-api](https://github.com/affaan-m/ECC/tree/HEAD/skills/x-api)
 - `ecc-full`: [skills/yoruba-localization-testing](https://github.com/affaan-m/ECC/tree/HEAD/skills/yoruba-localization-testing)
 - `emil-skills`: [skills/animate-expo](https://github.com/emilkowalski/skills/tree/HEAD/skills/animate-expo)
-- `emil-skills`: [skills/animate](https://github.com/emilkowalski/skills/tree/HEAD/skills/animate)
-- `emil-skills`: [skills/animation-performance](https://github.com/emilkowalski/skills/tree/HEAD/skills/animation-performance)
 - `emil-skills`: [skills/apple-design](https://github.com/emilkowalski/skills/tree/HEAD/skills/apple-design)
 - `emil-skills`: [skills/ask-emil](https://github.com/emilkowalski/skills/tree/HEAD/skills/ask-emil)
 - `emil-skills`: [skills/ask-sonner](https://github.com/emilkowalski/skills/tree/HEAD/skills/ask-sonner)
 - `emil-skills`: [skills/choreograph](https://github.com/emilkowalski/skills/tree/HEAD/skills/choreograph)
 - `emil-skills`: [skills/emil-design-eng](https://github.com/emilkowalski/skills/tree/HEAD/skills/emil-design-eng)
-- `emil-skills`: [skills/find-animation-opportunities](https://github.com/emilkowalski/skills/tree/HEAD/skills/find-animation-opportunities)
 - `emil-skills`: [skills/fix-layout-shift](https://github.com/emilkowalski/skills/tree/HEAD/skills/fix-layout-shift)
 - `emil-skills`: [skills/gestures](https://github.com/emilkowalski/skills/tree/HEAD/skills/gestures)
 - `emil-skills`: [skills/improve-animations](https://github.com/emilkowalski/skills/tree/HEAD/skills/improve-animations)
-- `emil-skills`: [skills/interrupt-ui](https://github.com/emilkowalski/skills/tree/HEAD/skills/interrupt-ui)
 - `emil-skills`: [skills/learn-taste](https://github.com/emilkowalski/skills/tree/HEAD/skills/learn-taste)
 - `emil-skills`: [skills/pick-ui-library](https://github.com/emilkowalski/skills/tree/HEAD/skills/pick-ui-library)
 - `emil-skills`: [skills/prototype](https://github.com/emilkowalski/skills/tree/HEAD/skills/prototype)
-- `emil-skills`: [skills/remove-animations](https://github.com/emilkowalski/skills/tree/HEAD/skills/remove-animations)
-- `emil-skills`: [skills/review-animations](https://github.com/emilkowalski/skills/tree/HEAD/skills/review-animations)
 - `emil-skills`: [skills/ui-research](https://github.com/emilkowalski/skills/tree/HEAD/skills/ui-research)
 - `emil-skills`: [skills/write-swift](https://github.com/emilkowalski/skills/tree/HEAD/skills/write-swift)
 - `genjutsu`: [skills/_jutsu](https://github.com/AThevon/genjutsu/tree/HEAD/skills/_jutsu)
