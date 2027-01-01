@@ -2,7 +2,7 @@
 
 _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 
-Última verificação: **2026-12-31 18:55 UTC**
+Última verificação: **2027-01-01 18:59 UTC**
 
 | Fonte | Repositório | Licença | Modo | Itens | Commit | Atualizado em | Estado |
 |---|---|---|---|---:|---|---|---|
@@ -17,8 +17,8 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 | `knowledge-work-plugins` | [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) | Apache-2.0 | copiado | 11 | [`cda82fc`](https://github.com/anthropics/knowledge-work-plugins/commit/cda82fc853026cda5cfac488ea6d931cf5c89859) | 2026-12-19 15:58 UTC | 🟢 ok |
 | `anthropic-skills` | [anthropics/skills](https://github.com/anthropics/skills) | NONE | copiado | 2 | [`719bc4d`](https://github.com/anthropics/skills/commit/719bc4d770751e89b8937629f83a2f87bcdef070) | 2026-12-23 17:57 UTC | 🟢 ok |
 | `base44` | [base44/skills](https://github.com/base44/skills) | MIT | copiado | 5 | [`3aeafc7`](https://github.com/base44/skills/commit/3aeafc701cfec0bf7ed18aa0d22b1fb62fae312c) | 2026-12-31 18:51 UTC | 🟢 ok |
-| `ruflo` | [ruvnet/ruflo](https://github.com/ruvnet/ruflo) | MIT | copiado | 36 | [`1f75821`](https://github.com/ruvnet/ruflo/commit/1f75821187dd9b17c28ae43f642a41f19fa02e55) | 2026-12-31 18:52 UTC | 🟡 aviso |
-| `ai-memory` | [akitaonrails/ai-memory](https://github.com/akitaonrails/ai-memory) | MIT | copiado | 1 | [`29d4950`](https://github.com/akitaonrails/ai-memory/commit/29d49502146eabd792e4f149c8b459aeca2e33f7) | 2026-12-31 18:52 UTC | 🟢 ok |
+| `ruflo` | [ruvnet/ruflo](https://github.com/ruvnet/ruflo) | MIT | copiado | 36 | [`b8130a5`](https://github.com/ruvnet/ruflo/commit/b8130a57880b44c5aa3af58f6bd590aa0ed7d929) | 2027-01-01 18:56 UTC | 🟢 ok |
+| `ai-memory` | [akitaonrails/ai-memory](https://github.com/akitaonrails/ai-memory) | MIT | copiado | 1 | [`7b4dae0`](https://github.com/akitaonrails/ai-memory/commit/7b4dae0cc15d6f37736a606fb96e5c28effd9a37) | 2027-01-01 18:56 UTC | 🟢 ok |
 | `codeigniter-skills` | [yasserstudio/codeigniter-skills](https://github.com/yasserstudio/codeigniter-skills) | MIT | copiado | 1 | [`19acc9f`](https://github.com/yasserstudio/codeigniter-skills/commit/19acc9fff91807d761f2296bae51165ebad761c1) | 2026-11-18 13:21 UTC | 🟢 ok |
 | `find-skills` | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT | copiado | 1 | [`d39719a`](https://github.com/vercel-labs/skills/commit/d39719a60cc463f507bec94c362b15b2bdd08a4e) | 2026-12-29 18:56 UTC | 🟢 ok |
 | `rea` | [morluto/rea](https://github.com/morluto/rea) | MIT | copiado | 1 | [`ec47190`](https://github.com/morluto/rea/commit/ec47190da03da0f7022cb23c2f8bcf3c95c120a9) | 2026-12-30 18:33 UTC | 🟢 ok |
@@ -27,7 +27,7 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 | `text-to-cad` | [earthtojake/text-to-cad](https://github.com/earthtojake/text-to-cad) | MIT | copiado | 3 | [`2909a73`](https://github.com/earthtojake/text-to-cad/commit/2909a73bba04530e80b724928af8c2386752e88b) | 2026-11-09 21:27 UTC | 🔴 bloqueado |
 | `security-audit` | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | MIT | copiado | 1 | [`c1c8a8c`](https://github.com/cloudflare/security-audit-skill/commit/c1c8a8c1471069fb0e188eeaff69b8e8db6564a8) | 2026-11-04 12:51 UTC | 🔴 bloqueado |
 | `ponytail` | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | MIT | copiado | 3 | [`386199a`](https://github.com/DietrichGebert/ponytail/commit/386199a97450e45314772049c268b9a7f1312380) | 2026-12-10 01:37 UTC | 🔴 bloqueado |
-| `illumi` | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | MIT | copiado | 15 | [`46f3c57`](https://github.com/jakubkrehel/skills/commit/46f3c57bdbdf8667df2722cd2ae8a2ea6fde9df6) | 2026-12-30 18:34 UTC | 🟢 ok |
+| `illumi` | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | MIT | copiado | 15 | [`e52d6b0`](https://github.com/jakubkrehel/skills/commit/e52d6b0e8a73d7ada534e7db0130e9b2a3c4256c) | 2027-01-01 18:57 UTC | 🟢 ok |
 | `ecc` | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT | copiado | 249 | [`bf100d5`](https://github.com/affaan-m/ECC/commit/bf100d562a6643406a67a0ec3c63a6b68058112f) | 2026-12-16 05:08 UTC | 🔴 bloqueado |
 | `ecc-full` | [affaan-m/ECC](https://github.com/affaan-m/ECC) | MIT | copiado | 82 | [`3f14a10`](https://github.com/affaan-m/ECC/commit/3f14a103a8694e51c1df9a806217a6d0b5f7a6f7) | 2026-11-17 19:53 UTC | 🔴 bloqueado |
 | `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 | copiado | 4 | [`6b31da1`](https://github.com/pbakaus/impeccable/commit/6b31da1dc1b88259f599e00dd33099cf17b0dda2) | 2026-12-10 01:37 UTC | 🔴 bloqueado |
@@ -37,7 +37,7 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 | `ub-mode` | [unclebob/ub-mode](https://github.com/unclebob/ub-mode) | MIT | copiado | 2 | [`3da62bf`](https://github.com/unclebob/ub-mode/commit/3da62bf3fcfd2034de41f30d920d2739e566171f) | 2026-11-09 18:18 UTC | 🟢 ok |
 | `video-shotcraft` | [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) | Apache-2.0 | copiado | 15 | [`24243ef`](https://github.com/Vincentwei1021/video-shotcraft/commit/24243efc76d8b73f5d21345f3bd077eb68ad7777) | 2026-12-10 12:48 UTC | 🔴 bloqueado |
 | `video-cleanup` | [Mehdi-Ks/video-cleanup](https://github.com/Mehdi-Ks/video-cleanup) | MIT | copiado | 5 | [`658cbb0`](https://github.com/Mehdi-Ks/video-cleanup/commit/658cbb0ce27648b36976912645033d84349cfe48) | 2026-11-24 19:59 UTC | 🟢 ok |
-| `emil-skills` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | MIT | copiado | 4 | [`3ee2f06`](https://github.com/emilkowalski/skills/commit/3ee2f065beba5b627beba0217d79d17b9c2a8423) | 2026-12-27 17:32 UTC | 🟢 ok |
+| `emil-skills` | [emilkowalski/skills](https://github.com/emilkowalski/skills) | MIT | copiado | 4 | [`68bb9f8`](https://github.com/emilkowalski/skills/commit/68bb9f8d35d914dc699e2e2e0540ab88d80f3717) | 2027-01-01 18:59 UTC | 🟢 ok |
 | `lgpd-skills` | [goul4rt/lgpd-skills](https://github.com/goul4rt/lgpd-skills) | MIT | copiado | 5 | [`a6ba081`](https://github.com/goul4rt/lgpd-skills/commit/a6ba081a5d99e2dfb52ab6a25f199eb31846140b) | 2026-12-01 00:07 UTC | 🔴 bloqueado |
 
 ## Skills disponíveis na origem e ainda não incluídas
@@ -466,6 +466,7 @@ _Arquivo gerado por `scripts/sync.py`. Não edite à mão._
 - `emil-skills`: [skills/ask-sonner](https://github.com/emilkowalski/skills/tree/HEAD/skills/ask-sonner)
 - `emil-skills`: [skills/choreograph](https://github.com/emilkowalski/skills/tree/HEAD/skills/choreograph)
 - `emil-skills`: [skills/emil-design-eng](https://github.com/emilkowalski/skills/tree/HEAD/skills/emil-design-eng)
+- `emil-skills`: [skills/find-me-a-prompt](https://github.com/emilkowalski/skills/tree/HEAD/skills/find-me-a-prompt)
 - `emil-skills`: [skills/fix-layout-shift](https://github.com/emilkowalski/skills/tree/HEAD/skills/fix-layout-shift)
 - `emil-skills`: [skills/gestures](https://github.com/emilkowalski/skills/tree/HEAD/skills/gestures)
 - `emil-skills`: [skills/improve-animations](https://github.com/emilkowalski/skills/tree/HEAD/skills/improve-animations)
