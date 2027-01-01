@@ -22,6 +22,7 @@ const COPILOT_HELPER_PATHS = new Set([
   'scripts/setup-package-manager.js',
   'scripts/lib/package-manager.js',
   'scripts/lib/utils.js',
+  'scripts/lib/trusted-command-syntax.js',
   'scripts/lib/agent-data-home.js',
   'scripts/lib/path-safety.js',
 ]);
@@ -72,6 +73,20 @@ function planCopilotRuleOperations(module, normalizedSourcePath, targetRoot, rep
 
 function planSourcePathOperations(module, sourceRelativePath, targetRoot, repoRoot) {
   const normalizedSourcePath = normalizeRelativePath(sourceRelativePath);
+  if (['skills/plankton-code-quality', 'skills/plankton-code-quality/SKILL.md'].includes(normalizedSourcePath)) {
+    return [
+      createManagedOperation({
+        moduleId: module.id,
+        sourceRelativePath: 'manifests/install-assets/copilot-plankton-quality-skill.md',
+        destinationPath: path.join(targetRoot, 'skills', 'plankton-code-quality', 'SKILL.md'),
+      }),
+      createManagedOperation({
+        moduleId: module.id,
+        sourceRelativePath: 'scripts/copilot-quality.cjs',
+        destinationPath: path.join(targetRoot, 'ecc', 'scripts', 'quality', 'copilot-quality.cjs'),
+      }),
+    ];
+  }
 
   if (hasPrefix(normalizedSourcePath, 'agents')) {
     return [

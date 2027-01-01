@@ -5,9 +5,15 @@ const os = require('os');
 const { spawnSync } = require('child_process');
 const { createStateStore } = require('./lib/state-store');
 const { claimWorkItem } = require('./lib/control-pane/work-item-mutations');
+const { verificationLabel } = require('./lib/work-item-verification');
+
+// How many open numbers to read when a sync page is full and may be cut off.
+const OPEN_NUMBER_LIMIT = 1000;
 
 const VALUE_FLAGS = new Set([
   '--as',
+  '--artifact',
+  '--verify',
   '--db',
   '--github-repo',
   '--id',
@@ -33,6 +39,7 @@ Usage:
   node scripts/work-items.js show <id> [--db <path>] [--json]
   node scripts/work-items.js upsert [<id>] --title <title> [options] [--json]
   node scripts/work-items.js close <id> [--status done] [--db <path>] [--json]
+  node scripts/work-items.js verify <id> [--db <path>] [--json]
   node scripts/work-items.js claim [<id>] --owner <name> [--as agent|human] [--db <path>] [--json]
   node scripts/work-items.js sync-github --repo <owner/repo> [--db <path>] [--json]
 
@@ -40,6 +47,8 @@ Track Linear, GitHub, handoff, and manual roadmap items in the ECC SQLite state
 store so "ecc status" can include linked work and blocked operator follow-up.
 
 Options:
+  --verify <verifier>        Register harness-adapter-documentation/v1 on a NEW item
+  --artifact <relative.md>   Artifact within --repo-root; use with --verify
   --id <id>                 Stable local work-item id for upsert
   --source <source>         Source system, e.g. linear, github, handoff, manual
   --source-id <id>          Source-local identifier, e.g. ECC-20 or PR number
@@ -62,6 +71,8 @@ Options:
 
 function assignOption(options, flag, value) {
   if (flag === '--as') options.claimAs = value;
+  else if (flag === '--artifact') options.artifact = value;
+  else if (flag === '--verify') options.verifier = value;
   else if (flag === '--db') options.dbPath = value;
   else if (flag === '--github-repo') options.githubRepo = value;
   else if (flag === '--id') options.id = value;
@@ -300,6 +311,48 @@ function refreshGithubWorkItem(store, payload, syncedAt) {
   });
 }
 
+// A full page may leave out older items that are still open on GitHub, so absence
+// from it proves nothing. Returns a check for numbers that are open or unknown.
+function readOpenGithubNumbers(type, repo, page, limit) {
+  let open = page;
+  let openLimit = limit;
+  if (page.length >= limit && limit < OPEN_NUMBER_LIMIT) {
+    openLimit = OPEN_NUMBER_LIMIT;
+    open = runGhJson([type, 'list', '--repo', repo, '--state', 'open', '--limit', String(openLimit), '--json', 'number']);
+  }
+  const numbers = new Set(open.map(item => Number(item.number)));
+  // gh lists newest first: if this list is full too, numbers below the lowest one read stay unknown.
+  const oldestKnown = open.length < openLimit ? 0 : Math.min(...numbers);
+  return number => numbers.has(number) || number < oldestKnown;
+}
+
+function githubClosureCandidates(store, repo, options) {
+  const payload = store.listWorkItems({ limit: options.limit });
+  return payload.items.filter(item => {
+    if (!item.metadata || item.metadata.syncedBy !== 'ecc-work-items-sync-github') return false;
+    if (normalizeGithubRepo(item.metadata.repo) !== normalizeGithubRepo(repo)) return false;
+    if (item.status === 'closed' || item.status === 'done' || isLocallyManagedGithubItem(item)) return false;
+    return !(options.mayBeOpen[item.source]?.(Number(item.sourceId)) ?? true);
+  });
+}
+
+function readConfirmedClosedGithubItems(store, repo, options) {
+  const confirmed = new Set();
+  const closureWarnings = [];
+  for (const item of githubClosureCandidates(store, repo, options)) {
+    const type = item.source === 'github-pr' ? 'pr' : 'issue';
+    try {
+      const current = runGhJson([type, 'view', item.sourceId, '--repo', repo, '--json', 'state']);
+      const state = String(current && current.state || '').toUpperCase();
+      if (['CLOSED', 'MERGED'].includes(state)) confirmed.add(item.id);
+      else if (state !== 'OPEN') closureWarnings.push(`${item.id} stays open because its status check returned an unrecognized state.`);
+    } catch (error) {
+      closureWarnings.push(`${item.id} stays open because its status check failed: ${error.message}`);
+    }
+  }
+  return { confirmed, closureWarnings };
+}
+
 function closeStaleGithubItems(store, repo, activeIds, options = {}) {
   const payload = store.listWorkItems({ limit: options.limit || 10000 });
   const closed = [];
@@ -320,6 +373,12 @@ function closeStaleGithubItems(store, repo, activeIds, options = {}) {
           metadata: { ...item.metadata, githubSync: { state: githubWorkflowState(item), managedLocally: true } }
         });
       }
+      continue;
+    }
+    if (options.mayBeOpen[item.source]?.(Number(item.sourceId)) ?? true) {
+      continue;
+    }
+    if (!options.confirmedClosed.has(item.id)) {
       continue;
     }
     closed.push(
@@ -347,6 +406,13 @@ function syncGithubWorkItems(store, options) {
   const limit = normalizeLimit(options.limit);
   const prs = runGhJson(['pr', 'list', '--repo', repo, '--state', 'open', '--limit', String(limit), '--json', 'number,title,author,url,updatedAt,mergeStateStatus,isDraft,headRefName']);
   const issues = runGhJson(['issue', 'list', '--repo', repo, '--state', 'open', '--limit', String(limit), '--json', 'number,title,author,url,updatedAt,labels']);
+  const mayBeOpen = {
+    'github-pr': readOpenGithubNumbers('pr', repo, prs, limit),
+    'github-issue': readOpenGithubNumbers('issue', repo, issues, limit)
+  };
+
+  const reconciliationLimit = Math.max(limit * 4, 10000);
+  const { confirmed: confirmedClosed, closureWarnings } = readConfirmedClosedGithubItems(store, repo, { limit: reconciliationLimit, mayBeOpen });
 
   // Fetch before taking the store lock, then reconcile against one current snapshot.
   return store._database.transaction(() => {
@@ -366,13 +432,14 @@ function syncGithubWorkItems(store, options) {
       items.push(refreshGithubWorkItem(store, payload, syncedAt));
     }
 
-    const closedItems = closeStaleGithubItems(store, repo, activeIds, { limit: Math.max(limit * 4, 1000) });
+    const closedItems = closeStaleGithubItems(store, repo, activeIds, { limit: reconciliationLimit, mayBeOpen, confirmedClosed });
     return {
       repo,
       syncedAt,
       prCount: prs.length,
       issueCount: issues.length,
       closedCount: closedItems.length,
+      closureWarnings,
       items,
       closedItems
     };
@@ -390,6 +457,13 @@ function buildUpsertPayload(options, existing = null) {
     throw new Error('Missing --title for a new work item.');
   }
 
+  let metadata = options.metadataJson !== undefined ? parseMetadataJson(options.metadataJson) : ((existing && existing.metadata) ?? null);
+  if (options.verifier || options.artifact) {
+    if (!options.verifier || !options.artifact) throw new Error('--verify and --artifact must be supplied together.');
+    if (metadata !== null && (typeof metadata !== 'object' || Array.isArray(metadata))) throw new Error('Verification metadata must be an object.');
+    metadata = { ...metadata, verification: { contract: { verifier: options.verifier, artifact: options.artifact } } };
+  }
+
   return {
     id,
     source: options.source ?? (existing && existing.source) ?? 'manual',
@@ -401,7 +475,7 @@ function buildUpsertPayload(options, existing = null) {
     owner: options.owner ?? (existing && existing.owner) ?? null,
     repoRoot: options.repoRoot ?? (existing && existing.repoRoot) ?? process.cwd(),
     sessionId: options.sessionId ?? (existing && existing.sessionId) ?? null,
-    metadata: options.metadataJson !== undefined ? parseMetadataJson(options.metadataJson) : ((existing && existing.metadata) ?? null),
+    metadata,
     createdAt: existing ? existing.createdAt : undefined,
     updatedAt: new Date().toISOString()
   };
@@ -416,6 +490,7 @@ function printWorkItem(item) {
   console.log(`Repo: ${item.repoRoot || '(none)'}`);
   console.log(`Session: ${item.sessionId || '(none)'}`);
   console.log(`Updated: ${item.updatedAt}`);
+  console.log(`Verification: ${verificationLabel(item)}`);
   if (item.url) {
     console.log(`URL: ${item.url}`);
   }
@@ -434,6 +509,7 @@ function printWorkItemList(payload) {
     console.log(`    ID: ${item.id}`);
     console.log(`    Owner: ${item.owner || '(unassigned)'}`);
     console.log(`    Updated: ${item.updatedAt}`);
+    console.log(`    Verification: ${verificationLabel(item)}`);
     if (item.url) {
       console.log(`    URL: ${item.url}`);
     }
@@ -445,6 +521,7 @@ function printGithubSyncResult(payload) {
   console.log(`  Open PRs: ${payload.prCount}`);
   console.log(`  Open issues: ${payload.issueCount}`);
   console.log(`  Closed stale items: ${payload.closedCount}`);
+  for (const warning of payload.closureWarnings || []) console.log(`  Warning: ${warning}`);
   if (payload.items.length === 0 && payload.closedItems.length === 0) {
     console.log('  Work items changed: none');
     return;
@@ -514,10 +591,25 @@ async function main() {
       return;
     }
 
+    if (options.command === 'verify') {
+      const id = resolveWorkItemId(options);
+      if (!id) throw new Error('Missing work item id.');
+      const result = store.verifyWorkItem(id);
+      if (options.json) console.log(JSON.stringify(result, null, 2));
+      else {
+        printWorkItem(result.item);
+        for (const reason of result.attempt.reasons) console.log(`  - ${reason}`);
+      }
+      if (!result.verified) process.exitCode = 1;
+      return;
+    }
+
     if (options.command === 'upsert') {
       const id = resolveWorkItemId(options);
       const existing = id ? store.getWorkItemById(id) : null;
-      const item = store.upsertWorkItem(buildUpsertPayload(options, existing));
+      const payload = buildUpsertPayload(options, existing);
+      const item = store.upsertWorkItem(payload);
+      if (item.status !== payload.status) process.exitCode = 1;
       if (options.json) {
         console.log(JSON.stringify(item, null, 2));
       } else {
@@ -545,6 +637,7 @@ async function main() {
           existing
         )
       );
+      if (item.status !== (options.status || 'done')) process.exitCode = 1;
       if (options.json) {
         console.log(JSON.stringify(item, null, 2));
       } else {

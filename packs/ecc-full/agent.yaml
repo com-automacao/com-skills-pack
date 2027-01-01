@@ -22,6 +22,7 @@ skills:
   - api-design
   - architecture-decision-records
   - article-writing
+  - audio-plugin-state-recall
   - autonomous-loops
   - backend-patterns
   - benchmark
@@ -130,6 +131,7 @@ skills:
   - plankton-code-quality
   - platform-factory
   - plan-canvas
+  - ui-canvas
   - plan-orchestrate
   - postgres-patterns
   - product-lens
@@ -252,6 +254,7 @@ commands:
   - orch-review
   - plan
   - plan-canvas
+  - ui-canvas
   - plan-prd
   - pm2
   - projects

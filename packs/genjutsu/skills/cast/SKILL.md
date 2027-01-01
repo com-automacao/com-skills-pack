@@ -52,7 +52,7 @@ So before the first gate of that kind, ask how they want to see it. Then never a
 
 > Before I show you this - how do you want to see it?
 >
-> **A. Rendered page** - a live HTML page: the real easing curve, the real durations, an element actually doing the motion.
+> **A. The room** - genjutsu's own page, in your browser: the motion actually performed, slowed down or frame by frame, the curve you can bend, notes you pin where they apply, and a seal when it is right.
 > **B. Live preview** - a throwaway route in your project, real stack, real tokens. Native: a `@Preview` / `#Preview` scratch file.
 > **C. Inline** - written out here in the conversation.
 
@@ -61,13 +61,13 @@ So before the first gate of that kind, ask how they want to see it. Then never a
 | Situation | Default |
 |---|---|
 | Scope is light (a hover, one transition) | C - inline |
-| Scope is medium or full, web stack | A - rendered page |
+| Scope is medium or full, web stack | A - the room |
 | Scope is medium or full, Compose / SwiftUI | B - live preview, A as second choice |
-| A full visual identity or design system is on the table | A - rendered page |
-| No dev server, or the repo must not be written to | A - rendered page |
-| Host is Cowork and there is no project checkout to write into | A - rendered page, B is unavailable |
+| A full visual identity or design system is on the table | A - the room |
+| No dev server, or the repo must not be written to | A - the room |
+| Host is Cowork and there is no project checkout to write into | A - the room, B is unavailable |
 
-**The choice sticks for the whole session.** At every later gate, announce the mode in one line ("Variants on a rendered page.") and go. Do not reopen the menu. The user switches by saying so - "show me that as text", "put it on a page", "just tell me" - respect it immediately, and the new mode becomes the session default from then on.
+**The choice sticks for the whole session.** At every later gate, announce the mode in one line ("Variants in the room.") and go. Do not reopen the menu. The user switches by saying so - "show me that as text", "put it on a page", "just tell me" - respect it immediately, and the new mode becomes the session default from then on.
 
 **Which host is this?** The gate fires before LOAD, so `$SKILL_BASE` does not exist yet and this stands on its own. Detect once, cheaply, then map:
 
@@ -87,27 +87,31 @@ echo "genjutsu host: $GENJUTSU_HOST"
 
 Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree, and only Cowork has the session-rooted skills mount, so the specific signal has to win.
 
+**The room is a module.** When the user picks A, load it before you show anything: one shell call that re-emits the skill-base block (from LOAD below; this is the first call to define `$SKILL_BASE`) and runs `load_skill room`. It says how to write each gate as a **sheet**, open the room, wait for the answer, and read it. Every later gate of the session posts its sheet into the same room.
+
 **Producing the preview** - resolve the host, degrade, never fail:
 
-| Host | A - rendered page | C - inline |
+| Host | A - the room | C - inline |
 |---|---|---|
-| claude.ai | Rendered natively as an artifact. Just produce one. | Written out in the conversation. |
-| Cowork | The host's persistent artifact. It outlives the turn, which is what a design system needs: the user comes back to it. | The host's inline widget, rendered in place. Right default for a short task. |
-| Claude Code | The `Artifact` tool when the session has it, else the capability rule below. | Written out in the conversation. |
-| unknown (any other host) | The capability rule below. | Written out in the conversation. |
+| claude.ai | The room's static page (`room.mjs render`), produced as an artifact: everything plays, and the user pastes the answer back. Without Node in the sandbox, a self-contained page written by hand, as an artifact. | Written out in the conversation. |
+| Cowork | The room's static page as the host's persistent artifact. It outlives the turn, which is what a design system needs: the user comes back to it. | The host's inline widget, rendered in place. Right default for a short task. |
+| Claude Code | The room, served on the loopback and opened in the user's browser. On a remote machine, the line `room.mjs open` prints (an `ssh -L` forward, or `GENJUTSU_ROOM_URL`). With no browser the user can reach, the static page by the capability rule below. | Written out in the conversation. |
+| Codex, Cursor, Gemini CLI, any other agent (`unknown`) | The room, as on Claude Code: served on the loopback and opened in the user's browser by `room.mjs open`; `wait` runs in the background when the host can wake you, else in the foreground, again while it exits 3. With no browser the user can reach, the static page by the capability rule below: these hosts have no artifact, so the page opens in the user's browser or its path is given. | Written out in the conversation. |
 
-**A, by capability.** Mode A needs one of three things, tried in this order: a tool in this session that renders HTML for the user (on Claude hosts, the artifact); else a self-contained, throwaway HTML file written to a temporary path and opened in a browser the session can drive, if it has one; else that same file, its path handed to the user with one line on how to open it. Check the tools the session actually exposes rather than assuming any by name. If nothing works, fall back to C rather than failing the gate: an inline preview always beats an aborted one.
+**The static page, by capability.** It needs one of four things, tried in this order: a tool in this session that renders HTML for the user (on Claude hosts, the artifact); else, when the user sits at this machine, `room.mjs render ... --open`, which opens it in their default browser; else the file opened in a browser the session can drive, if it has one; else its path handed to the user with one line on how to open it. Check the tools the session actually exposes rather than assuming any by name. Without Node, write the page by hand under the same rule: self-contained, throwaway, carrying what the table below asks. If nothing works, fall back to C rather than failing the gate: an inline preview always beats an aborted one.
 
 **B - live preview needs a project to write into.** On Cowork there often is not one, so offer A and C, and say in one line why B is missing instead of listing an option that cannot work.
 
-**What goes in it.** A preview that restates the sentence in a nicer font is worthless. Carry what a sentence cannot:
+**What goes in it.** A preview that restates the sentence in a nicer font is worthless. Carry what a sentence cannot. In the room each row is a kind of sheet, and the module gives its format; a page written by hand, a live preview or a scratch file carries the same:
 
 | Gate | The preview shows |
 |---|---|
-| An interaction thesis | The easing curve plotted in SVG with its exact value printed, an element that actually performs the interaction with a replay button, the bare numbers (duration, delay, stagger, spring parameters), and a reduced-motion toggle showing the degraded version. |
-| A set of variants | That same card per variant, side by side, with one global trigger firing them simultaneously so they are comparable, plus a per-variant replay. |
-| A visual identity | Swatches with hex and contrast ratio against their background, a type specimen at the real scale steps, spacing bars, radii and shadow samples, one real button and one real card. |
+| An interaction thesis | The easing curve plotted with its exact value printed, an element that actually performs the interaction with a replay, the bare numbers (duration, delay, stagger, spring parameters), and a reduced-motion toggle showing the degraded version. |
+| A set of variants | That same specimen per variant, side by side, on one clock so they are comparable, plus a per-variant replay. |
+| A visual identity | Swatches with their value and their contrast ratio against their background, a type specimen at the real scale steps, spacing, radii and shadow samples, one real first screen. |
 | A design system | Every token category rendered, the five states of each base component (default, hover, focus, active, disabled), light and dark side by side when both exist. |
+
+**When the session's mode is the room, the run ends there too:** the final report is posted as a `report` sheet, with the same content as the report in the conversation.
 
 **Rules the preview obeys:**
 
@@ -117,8 +121,11 @@ Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree
   ends with the validation question.
   It holds no implementation: code starts in a later turn, after a yes. Someone who picked A or B
   must never have to look for where the thesis went.
+- **An answer from the room is the user's answer, and so is one in the conversation:** whichever
+  comes first. A value the user tuned in the room is part of what they validated: write it into
+  the thesis before building.
 - **It is throwaway. It never becomes the implementation.** Build the real thing from the validated thesis and the loaded sub-skills, never by porting preview markup. This matters most on Compose / SwiftUI, where the HTML approximates *timing and curve only*, not rendering - say so on the page.
-- Delete the live-preview route after validation, unless the user asks to keep it.
+- Delete the live-preview route after validation, unless the user asks to keep it. Sheets live in a temporary folder, never in the project.
 - Never install a dependency to build a preview.
 - Never start a dev server without asking.
 - Only show values that are in the thesis. A number that is not in the thesis has no business in the preview - otherwise the preview becomes a second thesis, and nobody validated that one.
@@ -235,7 +242,18 @@ and **at least one** of these:
 Before writing the proposal, check whether Impeccable is installed:
 
 ```bash
-for d in .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"; do
+# Impeccable in any agent's skills folder: the common ones first, then any
+# .<agent>/skills or .<agent>/<x>/skills in the project, then in the home folder.
+imp_cands() {
+  printf '%s\n' .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"
+  for imp_root in "$PWD" "$HOME"; do
+    find -L "$imp_root" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null | while read -r imp_top; do
+      case "$imp_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+      find -L "$imp_top" -mindepth 2 -maxdepth 3 -type d -path '*/skills/impeccable' 2>/dev/null
+    done
+  done
+}
+imp_cands | while read -r d; do
   # The entry file's name is assembled from parts: the bundle rewrites it when spelled out.
   e="$d/SKILL"
   if [ -f "$e.md" ]; then echo "impeccable: $d"; break; fi
@@ -329,11 +347,39 @@ built from scratch is more than a Full cast, and the proposal right after SCAN o
 
 ### 4. THESIS - One sentence before coding
 
-Formulate a sentence that captures the interaction intent. Examples:
+**Medium and full scope: draw the idea, do not pick it.** A model asked to choose among its own
+ideas nearly always keeps the first one, and the first one is what every other run would build. Skip
+the draw when the request already names the motion it wants, and on light scope.
 
-- "This dropdown will use 150ms CSS micro-transitions with slide+fade for a snappy and modern feel"
-- "This hero will combine GSAP parallax on scroll with staggered text reveals for a cinematic impact"
-- "This gallery will use Framer Motion layout animations with shared element transitions for fluid navigation"
+1. Write eight candidates, one line each: what changes, into what, and the fact about this product
+   it comes from. No technique yet. They act on different things (a picture, a word, a number, the
+   page's own structure, a passage between two states, what follows the hand), and at most one is a
+   reveal on scroll.
+2. Strike the most expected one: the idea another agent would have given to this same brief. Say it
+   in the list, struck, so that the user sees what was left aside.
+3. Keep the three strongest of the rest, each acting on a different thing. Strong means both: a
+   visitor would tell someone about it in one sentence, and that sentence would be false on a
+   competitor's page. An idea that hides what the visitor came for, or that the stack cannot do, is
+   out. When three do not stand, write more instead of lowering the bar.
+4. Let the shell draw among the three, once:
+
+   ```bash
+   echo "drawn: $(( $(od -An -N2 -tu2 /dev/urandom) % 3 + 1 ))"
+   ```
+
+5. The drawn candidate is the thesis. Do not draw again because another one looks safer or better to
+   you: that is the choice this step removes. Draw again only on a fact (it cannot carry the
+   content, it breaks an accessibility rule), and say which.
+6. Under the thesis, name the two others in a few words each: the user can take one, or say
+   `reroll` for new ones.
+
+Formulate a sentence that captures the interaction intent: **what changes, into what, and why this
+product**, then the technique. The technique comes last because it is the answer, not the idea. The
+examples show the shape of a thesis. They are not a menu: never reuse one.
+
+- "The filter menu opens from the chip that was pressed, in 150ms of CSS, because an accountant opens it forty times a day and must never wait for it"
+- "The ferry timetable rolls to the next departure as the current one leaves, a 400ms CSS translate, because the only question a traveller has is what comes next"
+- "The photo of a restored chair is uncovered along the grain of its wood as it is scrolled, a WebGL2 mask on the real image, because the workshop sells what was under the varnish"
 - "This Compose hero will use a SharedTransitionLayout with a spring(stiffness=Spring.StiffnessMedium, dampingRatio=0.85) for a fluid card-to-detail transition."
 - "This SwiftUI tab transition will use matchedGeometryEffect with a .smooth spring (response: 0.5, dampingFraction: 0.85) for a tactile, spatial feel."
 - "This macOS dashboard will use 100ms opacity hover states (no scale on hover, desktop subtlety) and a Cmd+1-9 keyboard shortcut to navigate panels."
@@ -369,6 +415,10 @@ this block. Any later phase - and every phase after a user-validation gate is a 
 starts from nothing. So: **re-emit this whole block in the same shell call as the
 `load_skill` lines you are about to run.** Never `cat "$SKILL_BASE/..."` in a call that did
 not define it: the path resolves to `/<name>/...`, the `cat` fails, and the module is lost.
+To spare writing it out each time, save the block once to a file in the session's temp folder,
+outside the project (`${TMPDIR:-/tmp}/genjutsu-skill-base.sh`, the `GENJUTSU_SKILL_DIR` line in
+front), and start each later loading call with `. "${TMPDIR:-/tmp}/genjutsu-skill-base.sh"`:
+sourcing it runs the whole block again, from scratch, which is all a re-emission is.
 
 **If the block prints `could not find the genjutsu modules`, stop the pipeline.** Show the
 user the message, install command included, and do nothing else: every later step depends
@@ -382,8 +432,9 @@ GENJUTSU_SKILL_DIR="${GENJUTSU_SKILL_DIR:-${CLAUDE_SKILL_DIR}}"
 #      genjutsu bundle.
 #   1. This skill's own directory: its _jutsu, or the _jutsu next to it.
 #   2. ${CLAUDE_PLUGIN_ROOT}/skills/_jutsu, when Claude Code substituted it.
-#   3. Bounded probes: .claude/skills and .agents/skills from $PWD upward, then
-#      the skills directories installers write to, then /sessions (Cowork).
+#   3. Bounded probes: every agent's skills directory (.agents/skills,
+#      .claude/skills, .cursor/skills, .gemini/skills...) from $PWD upward, then
+#      in $HOME, then /sessions (Cowork).
 #   4. The Claude Code plugin cache, newest version. Last on purpose: an old
 #      plugin install must never win over a newer bundle.
 # Resolved from scratch every time. A cache was tried here and removed: after a
@@ -440,20 +491,41 @@ if [ -z "$SKILL_BASE" ] && [ -n "${CLAUDE_PLUGIN_ROOT}" ]; then
   SKILL_BASE="$(printf '%s\n' "${CLAUDE_PLUGIN_ROOT}/skills/_jutsu" | genjutsu_first_jutsu)"
 fi
 # 3. Bounded probes, following symlinks (npx links .claude/skills/<name> to
-# .agents/skills/<name>). The case guard stops the walk at "/", "." or "".
+# .agents/skills/<name>). Every agent the skills CLI installs for keeps its
+# skills in a hidden directory, one or two levels down (.agents/skills,
+# .cursor/skills, .gemini/skills, .config/opencode/skills,
+# .codeium/windsurf/skills...): after the common ones, any <dir>/.<x>/skills and
+# <dir>/.<x>/<y>/skills is read, so a new agent needs no new line here. The
+# case guard stops the walk at "/", "." or "".
+genjutsu_agent_skills() { # <dir>: the skills directories of every agent in it
+  for agent_dir; do
+    find -L "$agent_dir" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null |
+      while read -r agent_top; do
+        case "$agent_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+        find -L "$agent_top" -mindepth 1 -maxdepth 2 -type d -name skills 2>/dev/null
+      done
+  done
+}
+genjutsu_jutsu_in() { # <skills directory>: a genjutsu _jutsu in it
+  while read -r skills_dir; do
+    find -L "$skills_dir" -maxdepth 2 -type d -name _jutsu 2>/dev/null
+  done | genjutsu_first_jutsu
+}
 probe_dir="${PWD:-$(pwd)}"
 probe_n=0
 while [ -z "$SKILL_BASE" ] && [ "$probe_n" -lt 24 ]; do
   probe_n=$((probe_n + 1))
-  SKILL_BASE="$(find -L "$probe_dir/.claude/skills" "$probe_dir/.agents/skills" -maxdepth 2 -type d -name _jutsu 2>/dev/null | genjutsu_first_jutsu)"
+  SKILL_BASE="$(printf '%s\n' "$probe_dir/.claude/skills" "$probe_dir/.agents/skills" | genjutsu_jutsu_in)"
+  [ -z "$SKILL_BASE" ] && SKILL_BASE="$(genjutsu_agent_skills "$probe_dir" | genjutsu_jutsu_in)"
   case "$probe_dir" in /|.|"") break ;; esac
   probe_dir="$(dirname "$probe_dir")"
 done
 for probe_root in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.codex/skills" \
     "$HOME/.cursor/skills" /mnt/.claude/skills; do
   [ -z "$SKILL_BASE" ] && [ -d "$probe_root" ] || continue
-  SKILL_BASE="$(find -L "$probe_root" -maxdepth 2 -type d -name _jutsu 2>/dev/null | genjutsu_first_jutsu)"
+  SKILL_BASE="$(printf '%s\n' "$probe_root" | genjutsu_jutsu_in)"
 done
+[ -z "$SKILL_BASE" ] && SKILL_BASE="$(genjutsu_agent_skills "$HOME" | genjutsu_jutsu_in)"
 if [ -z "$SKILL_BASE" ] && [ -d /sessions ]; then
   SKILL_BASE="$(find -L /sessions -maxdepth 8 -type d -path '*/.claude/skills/*/_jutsu' 2>/dev/null | genjutsu_first_jutsu)"
 fi
@@ -474,8 +546,8 @@ if [ -z "$SKILL_BASE" ]; then
   echo "    claude.ai    upload genjutsu.zip in Customize > Skills" >&2
   echo "  npx skills add AThevon/genjutsu installs the pipelines without their modules." >&2
   echo "  Tried: /mnt/skills/plugins, /mnt/skills/user, GENJUTSU_SKILL_DIR (${GENJUTSU_SKILL_DIR:-empty}) and its parent," >&2
-  echo "         \$CLAUDE_PLUGIN_ROOT, .claude/skills and .agents/skills from \$PWD upward," >&2
-  echo "         ~/.agents/skills, ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills," >&2
+  echo "         \$CLAUDE_PLUGIN_ROOT, every agent's skills directory (.<agent>/skills) from \$PWD upward," >&2
+  echo "         ~/.agents/skills, ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills, ~/.<agent>/skills," >&2
   echo "         /mnt/.claude/skills, /sessions, ~/.claude/plugins/cache." >&2
   echo "genjutsu: stop the pipeline here and show this message to the user." >&2
   return 1 2>/dev/null || exit 1
@@ -567,6 +639,7 @@ query.
 | Pure CSS / Tailwind / no lib | `load_skill css-native` |
 | three / @react-three | `load_skill threejs-r3f` |
 | Canvas / generative | `load_skill canvas-generative` |
+| Web stack, and the thesis needs a shader (see "Web shader trigger" below), with or without a 3D library | `load_skill webgl-surface`, then `load_ref webgl-surface references/surface.md` |
 | Android Compose | `load_skill compose-motion` (always) + `load_skill compose-graphics` (if scope=full or thesis is advanced - see below) |
 | Compose Multiplatform | `load_skill compose-motion` + `load_skill compose-multiplatform` (always); `load_skill swiftui-motion` if iOS target detected and SwiftUI interop demanded; `load_skill compose-graphics` if advanced |
 | SwiftUI iOS or macOS | `load_skill swiftui-motion` (always) + `load_skill swiftui-graphics` (if scope=full or thesis is advanced) |
@@ -582,6 +655,13 @@ The thesis is "advanced" (and triggers loading the graphics sub-skill) if it con
 - `holographic`, `CRT`, `displacement`, `ripple`
 
 Otherwise stick to the base motion sub-skill.
+
+**"Web shader trigger"** for `webgl-surface`: the thesis asks for a per-pixel transformation of
+something the page shows (an image or a video that melts, bends, refocuses or turns into another, a
+shape that merges with another), or names a `shader`, `WebGL`, `displacement` or a `distance field`.
+It needs no library, so a project without `three` is not a reason to give the idea up. A real 3D
+scene still goes to `threejs-r3f`. An effect CSS can do stays in CSS, and light scope never
+triggers it.
 <!-- genjutsu:shared:load:end -->
 
 <!-- genjutsu:shared:thesis-modules:start -->
@@ -636,16 +716,22 @@ The audit check "Loaded modules against code" still runs afterwards, on the code
 
 **Variant presentation format (medium/full):**
 
-> **Variant A - [Name]** (subtle)
-> [One sentence: the feel + the technique]
+> **Variant A - [Name]**
+> [One sentence: what changes, into what + the technique]
 >
-> **Variant B - [Name]** (balanced)
-> [One sentence: the feel + the technique]
+> **Variant B - [Name]**
+> [One sentence: what changes, into what + the technique]
 >
-> **Variant C - [Name]** (impressive)
-> [One sentence: the feel + the technique]
+> **Variant C - [Name]**
+> [One sentence: what changes, into what + the technique]
 
-That's the inline form. If the session mode is **rendered page** or **live preview**, render the three variants there instead - side by side, one global trigger so they fire together and stay comparable - and keep the text above as their captions. Announce the mode in one line; don't reopen the menu.
+**Variants differ by mechanism, not by volume.** The same effect at three strengths is one variant.
+Two variants that would share their main technique, or that move the same thing the same way, count
+once: replace one. At least one stays quiet, and it may be the right answer: say so when it is.
+Each still serves the validated thesis. When the thesis fixes the mechanism, vary what it leaves
+open (what triggers it, what it acts on, how it ends), and say that this is what differs.
+
+That's the inline form. If the session mode is **the room**, post the three as one `variants` sheet: one option per variant, the sentence above as its `summary`, the same stage for all. On a page written by hand or a **live preview**, render them side by side, one global trigger so they fire together and stay comparable, with the text above as their captions. Announce the mode in one line; don't reopen the menu.
 
 Wait for the user to pick before implementing. Always respect the validated thesis.
 
@@ -779,17 +865,20 @@ filled in:
 
 ```
 How did it come out? One minute, and plain or wrong counts as much as good:
-https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml&title=%5Boutput%5D+<skill>&version=<version>&host=<host>&model=<model>
+https://github.com/AThevon/genjutsu/discussions/new?category=run-reports&title=<skill>+on+<host>%2C+<model>&version=<version>&host=<host>&model=<model>
 ```
 
 `<skill>` is cast, paint or bunshin. `<version>` is the number in the `modules from` path when it
-holds one (`genjutsu/<version>/skills/_jutsu`), `<host>` where this ran (`Claude+Code+plugin`,
-`npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. In a value,
+holds one (`genjutsu/<version>/skills/_jutsu`), else the `version` of
+`<modules>/../../.claude-plugin/plugin.json` when that file exists, `<host>` where this ran (`Claude+Code+plugin`,
+`npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. The title repeats the two, so the list of reports reads "cast on
+Codex, gpt-5.5": when one is unknown, leave its part of the title out with it
+(`<skill>+on+<host>`, or `<skill>` alone). In a value,
 write a space as `+` and percent-encode every other character that is not a letter, a digit,
 `.`, `-` or `_`. Drop a parameter you do not know, never guess it. Nothing else goes in the URL:
 no request, project name, path or content.
 
-Print the link and stop there: never open it, never file the issue and never fill the form
+Print the link and stop there: never open it, never post the discussion and never fill the form
 yourself, in a headless run either. Nothing is sent unless the user opens the link and submits
 the form.
 <!-- genjutsu:shared:feedback:end -->

@@ -108,7 +108,7 @@ So before the first gate of that kind, ask how they want to see it. Then never a
 
 > Before I show you this - how do you want to see it?
 >
-> **A. Rendered page** - a live HTML page: the real easing curve, the real durations, an element actually doing the motion.
+> **A. The room** - genjutsu's own page, in your browser: the motion actually performed, slowed down or frame by frame, the curve you can bend, notes you pin where they apply, and a seal when it is right.
 > **B. Live preview** - a throwaway route in your project, real stack, real tokens. Native: a `@Preview` / `#Preview` scratch file.
 > **C. Inline** - written out here in the conversation.
 
@@ -117,13 +117,13 @@ So before the first gate of that kind, ask how they want to see it. Then never a
 | Situation | Default |
 |---|---|
 | Scope is light (a hover, one transition) | C - inline |
-| Scope is medium or full, web stack | A - rendered page |
+| Scope is medium or full, web stack | A - the room |
 | Scope is medium or full, Compose / SwiftUI | B - live preview, A as second choice |
-| A full visual identity or design system is on the table | A - rendered page |
-| No dev server, or the repo must not be written to | A - rendered page |
-| Host is Cowork and there is no project checkout to write into | A - rendered page, B is unavailable |
+| A full visual identity or design system is on the table | A - the room |
+| No dev server, or the repo must not be written to | A - the room |
+| Host is Cowork and there is no project checkout to write into | A - the room, B is unavailable |
 
-**The choice sticks for the whole session.** At every later gate, announce the mode in one line ("Variants on a rendered page.") and go. Do not reopen the menu. The user switches by saying so - "show me that as text", "put it on a page", "just tell me" - respect it immediately, and the new mode becomes the session default from then on.
+**The choice sticks for the whole session.** At every later gate, announce the mode in one line ("Variants in the room.") and go. Do not reopen the menu. The user switches by saying so - "show me that as text", "put it on a page", "just tell me" - respect it immediately, and the new mode becomes the session default from then on.
 
 **Which host is this?** The gate fires before LOAD, so `$SKILL_BASE` does not exist yet and this stands on its own. Detect once, cheaply, then map:
 
@@ -143,27 +143,31 @@ echo "genjutsu host: $GENJUTSU_HOST"
 
 Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree, and only Cowork has the session-rooted skills mount, so the specific signal has to win.
 
+**The room is a module.** When the user picks A, load it before you show anything: one shell call that re-emits the skill-base block (from LOAD below; this is the first call to define `$SKILL_BASE`) and runs `load_skill room`. It says how to write each gate as a **sheet**, open the room, wait for the answer, and read it. Every later gate of the session posts its sheet into the same room.
+
 **Producing the preview** - resolve the host, degrade, never fail:
 
-| Host | A - rendered page | C - inline |
+| Host | A - the room | C - inline |
 |---|---|---|
-| claude.ai | Rendered natively as an artifact. Just produce one. | Written out in the conversation. |
-| Cowork | The host's persistent artifact. It outlives the turn, which is what a design system needs: the user comes back to it. | The host's inline widget, rendered in place. Right default for a short task. |
-| Claude Code | The `Artifact` tool when the session has it, else the capability rule below. | Written out in the conversation. |
-| unknown (any other host) | The capability rule below. | Written out in the conversation. |
+| claude.ai | The room's static page (`room.mjs render`), produced as an artifact: everything plays, and the user pastes the answer back. Without Node in the sandbox, a self-contained page written by hand, as an artifact. | Written out in the conversation. |
+| Cowork | The room's static page as the host's persistent artifact. It outlives the turn, which is what a design system needs: the user comes back to it. | The host's inline widget, rendered in place. Right default for a short task. |
+| Claude Code | The room, served on the loopback and opened in the user's browser. On a remote machine, the line `room.mjs open` prints (an `ssh -L` forward, or `GENJUTSU_ROOM_URL`). With no browser the user can reach, the static page by the capability rule below. | Written out in the conversation. |
+| Codex, Cursor, Gemini CLI, any other agent (`unknown`) | The room, as on Claude Code: served on the loopback and opened in the user's browser by `room.mjs open`; `wait` runs in the background when the host can wake you, else in the foreground, again while it exits 3. With no browser the user can reach, the static page by the capability rule below: these hosts have no artifact, so the page opens in the user's browser or its path is given. | Written out in the conversation. |
 
-**A, by capability.** Mode A needs one of three things, tried in this order: a tool in this session that renders HTML for the user (on Claude hosts, the artifact); else a self-contained, throwaway HTML file written to a temporary path and opened in a browser the session can drive, if it has one; else that same file, its path handed to the user with one line on how to open it. Check the tools the session actually exposes rather than assuming any by name. If nothing works, fall back to C rather than failing the gate: an inline preview always beats an aborted one.
+**The static page, by capability.** It needs one of four things, tried in this order: a tool in this session that renders HTML for the user (on Claude hosts, the artifact); else, when the user sits at this machine, `room.mjs render ... --open`, which opens it in their default browser; else the file opened in a browser the session can drive, if it has one; else its path handed to the user with one line on how to open it. Check the tools the session actually exposes rather than assuming any by name. Without Node, write the page by hand under the same rule: self-contained, throwaway, carrying what the table below asks. If nothing works, fall back to C rather than failing the gate: an inline preview always beats an aborted one.
 
 **B - live preview needs a project to write into.** On Cowork there often is not one, so offer A and C, and say in one line why B is missing instead of listing an option that cannot work.
 
-**What goes in it.** A preview that restates the sentence in a nicer font is worthless. Carry what a sentence cannot:
+**What goes in it.** A preview that restates the sentence in a nicer font is worthless. Carry what a sentence cannot. In the room each row is a kind of sheet, and the module gives its format; a page written by hand, a live preview or a scratch file carries the same:
 
 | Gate | The preview shows |
 |---|---|
-| An interaction thesis | The easing curve plotted in SVG with its exact value printed, an element that actually performs the interaction with a replay button, the bare numbers (duration, delay, stagger, spring parameters), and a reduced-motion toggle showing the degraded version. |
-| A set of variants | That same card per variant, side by side, with one global trigger firing them simultaneously so they are comparable, plus a per-variant replay. |
-| A visual identity | Swatches with hex and contrast ratio against their background, a type specimen at the real scale steps, spacing bars, radii and shadow samples, one real button and one real card. |
+| An interaction thesis | The easing curve plotted with its exact value printed, an element that actually performs the interaction with a replay, the bare numbers (duration, delay, stagger, spring parameters), and a reduced-motion toggle showing the degraded version. |
+| A set of variants | That same specimen per variant, side by side, on one clock so they are comparable, plus a per-variant replay. |
+| A visual identity | Swatches with their value and their contrast ratio against their background, a type specimen at the real scale steps, spacing, radii and shadow samples, one real first screen. |
 | A design system | Every token category rendered, the five states of each base component (default, hover, focus, active, disabled), light and dark side by side when both exist. |
+
+**When the session's mode is the room, the run ends there too:** the final report is posted as a `report` sheet, with the same content as the report in the conversation.
 
 **Rules the preview obeys:**
 
@@ -173,8 +177,11 @@ Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree
   ends with the validation question.
   It holds no implementation: code starts in a later turn, after a yes. Someone who picked A or B
   must never have to look for where the thesis went.
+- **An answer from the room is the user's answer, and so is one in the conversation:** whichever
+  comes first. A value the user tuned in the room is part of what they validated: write it into
+  the thesis before building.
 - **It is throwaway. It never becomes the implementation.** Build the real thing from the validated thesis and the loaded sub-skills, never by porting preview markup. This matters most on Compose / SwiftUI, where the HTML approximates *timing and curve only*, not rendering - say so on the page.
-- Delete the live-preview route after validation, unless the user asks to keep it.
+- Delete the live-preview route after validation, unless the user asks to keep it. Sheets live in a temporary folder, never in the project.
 - Never install a dependency to build a preview.
 - Never start a dev server without asking.
 - Only show values that are in the thesis. A number that is not in the thesis has no business in the preview - otherwise the preview becomes a second thesis, and nobody validated that one.
@@ -224,6 +231,10 @@ this block. Any later phase - and every phase after a user-validation gate is a 
 starts from nothing. So: **re-emit this whole block in the same shell call as the
 `load_skill` lines you are about to run.** Never `cat "$SKILL_BASE/..."` in a call that did
 not define it: the path resolves to `/<name>/...`, the `cat` fails, and the module is lost.
+To spare writing it out each time, save the block once to a file in the session's temp folder,
+outside the project (`${TMPDIR:-/tmp}/genjutsu-skill-base.sh`, the `GENJUTSU_SKILL_DIR` line in
+front), and start each later loading call with `. "${TMPDIR:-/tmp}/genjutsu-skill-base.sh"`:
+sourcing it runs the whole block again, from scratch, which is all a re-emission is.
 
 **If the block prints `could not find the genjutsu modules`, stop the pipeline.** Show the
 user the message, install command included, and do nothing else: every later step depends
@@ -237,8 +248,9 @@ GENJUTSU_SKILL_DIR="${GENJUTSU_SKILL_DIR:-${CLAUDE_SKILL_DIR}}"
 #      genjutsu bundle.
 #   1. This skill's own directory: its _jutsu, or the _jutsu next to it.
 #   2. ${CLAUDE_PLUGIN_ROOT}/skills/_jutsu, when Claude Code substituted it.
-#   3. Bounded probes: .claude/skills and .agents/skills from $PWD upward, then
-#      the skills directories installers write to, then /sessions (Cowork).
+#   3. Bounded probes: every agent's skills directory (.agents/skills,
+#      .claude/skills, .cursor/skills, .gemini/skills...) from $PWD upward, then
+#      in $HOME, then /sessions (Cowork).
 #   4. The Claude Code plugin cache, newest version. Last on purpose: an old
 #      plugin install must never win over a newer bundle.
 # Resolved from scratch every time. A cache was tried here and removed: after a
@@ -295,20 +307,41 @@ if [ -z "$SKILL_BASE" ] && [ -n "${CLAUDE_PLUGIN_ROOT}" ]; then
   SKILL_BASE="$(printf '%s\n' "${CLAUDE_PLUGIN_ROOT}/skills/_jutsu" | genjutsu_first_jutsu)"
 fi
 # 3. Bounded probes, following symlinks (npx links .claude/skills/<name> to
-# .agents/skills/<name>). The case guard stops the walk at "/", "." or "".
+# .agents/skills/<name>). Every agent the skills CLI installs for keeps its
+# skills in a hidden directory, one or two levels down (.agents/skills,
+# .cursor/skills, .gemini/skills, .config/opencode/skills,
+# .codeium/windsurf/skills...): after the common ones, any <dir>/.<x>/skills and
+# <dir>/.<x>/<y>/skills is read, so a new agent needs no new line here. The
+# case guard stops the walk at "/", "." or "".
+genjutsu_agent_skills() { # <dir>: the skills directories of every agent in it
+  for agent_dir; do
+    find -L "$agent_dir" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null |
+      while read -r agent_top; do
+        case "$agent_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+        find -L "$agent_top" -mindepth 1 -maxdepth 2 -type d -name skills 2>/dev/null
+      done
+  done
+}
+genjutsu_jutsu_in() { # <skills directory>: a genjutsu _jutsu in it
+  while read -r skills_dir; do
+    find -L "$skills_dir" -maxdepth 2 -type d -name _jutsu 2>/dev/null
+  done | genjutsu_first_jutsu
+}
 probe_dir="${PWD:-$(pwd)}"
 probe_n=0
 while [ -z "$SKILL_BASE" ] && [ "$probe_n" -lt 24 ]; do
   probe_n=$((probe_n + 1))
-  SKILL_BASE="$(find -L "$probe_dir/.claude/skills" "$probe_dir/.agents/skills" -maxdepth 2 -type d -name _jutsu 2>/dev/null | genjutsu_first_jutsu)"
+  SKILL_BASE="$(printf '%s\n' "$probe_dir/.claude/skills" "$probe_dir/.agents/skills" | genjutsu_jutsu_in)"
+  [ -z "$SKILL_BASE" ] && SKILL_BASE="$(genjutsu_agent_skills "$probe_dir" | genjutsu_jutsu_in)"
   case "$probe_dir" in /|.|"") break ;; esac
   probe_dir="$(dirname "$probe_dir")"
 done
 for probe_root in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.codex/skills" \
     "$HOME/.cursor/skills" /mnt/.claude/skills; do
   [ -z "$SKILL_BASE" ] && [ -d "$probe_root" ] || continue
-  SKILL_BASE="$(find -L "$probe_root" -maxdepth 2 -type d -name _jutsu 2>/dev/null | genjutsu_first_jutsu)"
+  SKILL_BASE="$(printf '%s\n' "$probe_root" | genjutsu_jutsu_in)"
 done
+[ -z "$SKILL_BASE" ] && SKILL_BASE="$(genjutsu_agent_skills "$HOME" | genjutsu_jutsu_in)"
 if [ -z "$SKILL_BASE" ] && [ -d /sessions ]; then
   SKILL_BASE="$(find -L /sessions -maxdepth 8 -type d -path '*/.claude/skills/*/_jutsu' 2>/dev/null | genjutsu_first_jutsu)"
 fi
@@ -329,8 +362,8 @@ if [ -z "$SKILL_BASE" ]; then
   echo "    claude.ai    upload genjutsu.zip in Customize > Skills" >&2
   echo "  npx skills add AThevon/genjutsu installs the pipelines without their modules." >&2
   echo "  Tried: /mnt/skills/plugins, /mnt/skills/user, GENJUTSU_SKILL_DIR (${GENJUTSU_SKILL_DIR:-empty}) and its parent," >&2
-  echo "         \$CLAUDE_PLUGIN_ROOT, .claude/skills and .agents/skills from \$PWD upward," >&2
-  echo "         ~/.agents/skills, ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills," >&2
+  echo "         \$CLAUDE_PLUGIN_ROOT, every agent's skills directory (.<agent>/skills) from \$PWD upward," >&2
+  echo "         ~/.agents/skills, ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills, ~/.<agent>/skills," >&2
   echo "         /mnt/.claude/skills, /sessions, ~/.claude/plugins/cache." >&2
   echo "genjutsu: stop the pipeline here and show this message to the user." >&2
   return 1 2>/dev/null || exit 1
@@ -467,7 +500,18 @@ and **at least one** of these:
 Before writing the proposal, check whether Impeccable is installed:
 
 ```bash
-for d in .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"; do
+# Impeccable in any agent's skills folder: the common ones first, then any
+# .<agent>/skills or .<agent>/<x>/skills in the project, then in the home folder.
+imp_cands() {
+  printf '%s\n' .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"
+  for imp_root in "$PWD" "$HOME"; do
+    find -L "$imp_root" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null | while read -r imp_top; do
+      case "$imp_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+      find -L "$imp_top" -mindepth 2 -maxdepth 3 -type d -path '*/skills/impeccable' 2>/dev/null
+    done
+  done
+}
+imp_cands | while read -r d; do
   # The entry file's name is assembled from parts: the bundle rewrites it when spelled out.
   e="$d/SKILL"
   if [ -f "$e.md" ]; then echo "impeccable: $d"; break; fi
@@ -597,7 +641,7 @@ One sentence for the visual identity, then a labelled `First screen:` line under
 - **Typography spirit** - the display face by name and why this one, or `display face: undecided, chosen at the design-system gate`; serif/sans/mono, weight usage, size contrast. The system face is a choice like any other and carries its reason too; when no chosen face can be loaded, say what gives the type its voice without one
 - **Spacing philosophy** - dense/airy, base unit feel, and the starting edges and columns every section answers to: one set, or which sections leave it and why. Reading measure is for running text: a table, a figure or a group of cards says what sets its width
 - **Component style** - rounded/sharp, bordered/filled, elevated/flat
-- **First screen** - of what this run composes (a page, a screen, a window): the one thing it shows, beyond a title and an action, that only this product could show, when the product works on values, in those values rather than marks standing for them, and treated as the page says the product treats it; what it is made of (the project's own material, or an example labelled as an example and named in `Allowed patterns:`; an invented customer, metric or quote is a tell, kept only when `Allowed patterns:` names it); on a wide frame (on native, the expanded size class or landscape when the app supports them, otherwise `compact only`), what takes the width, what stays at reading measure, and what stands whole before any scroll; on the narrowest frame it will meet, the form it takes so that the part carrying the idea stays whole and in view, each value beside what names it; and at rest, before any input or motion, it already shows the idea. `Words alone` is an answer only with what then carries the screen. An example takes its values from the brief or the project. When the brief says to invent no figure, it carries no figure the brief does not give, and shows the mechanism with the brief's own material and words (the names of the things compared, the kinds of mismatch, the states), unless the thesis says otherwise with its reason. In preserve or partial mode, it describes the first screen as it stands and what this run adds to it, without recomposing it
+- **First screen** - of what this run composes (a page, a screen, a window): the one thing it shows, beyond a title and an action, that only this product could show, when the product works on values, in those values rather than marks standing for them, and treated as the page says the product treats it; what it is made of (the project's own material, or an example labelled as an example and named in `Allowed patterns:`; an invented customer, metric or quote is a tell, kept only when `Allowed patterns:` names it); on a wide frame (on native, the expanded size class or landscape when the app supports them, otherwise `compact only`), what takes the width, what stays at reading measure, and what stands whole before any scroll; on the narrowest frame it will meet, the form it takes so that the part carrying the idea stays whole and in view, each value beside what names it; and at rest, before any input or motion, it already shows the idea. `Words alone` is an answer only with what then carries the screen. An example takes its values from the brief or the project, and shows what the product hands over, never the product at work: the line it writes, the result it returns, the document it sends, set in the page's own type and layout, not framed as a window of the app. The interface itself (a screen, a panel, a form, filled fields, toggles, selectors, tabs, status chips, a table of what the user enters against what the product does) comes only from a screenshot, a recording or a component the project provides; drawn in divs it is the `tells` entry `Fake product drawn in divs`, whatever its caption says, because a model that never saw the product draws its category, and `Allowed patterns:` names one only when the brief or the user asked for it. When the brief says to invent no figure, it carries no figure the brief does not give, and shows the mechanism with the brief's own material and words (the names of the things compared, the kinds of mismatch, the states), unless the thesis says otherwise with its reason. In preserve or partial mode, it describes the first screen as it stands and what this run adds to it, without recomposing it
 
 **Self-check:** read your thesis back. If any of the five areas is missing or vague ("nice typography", "a clean hero"), rewrite it before presenting.
 
@@ -838,6 +882,7 @@ query.
 | Pure CSS / Tailwind / no lib | `load_skill css-native` |
 | three / @react-three | `load_skill threejs-r3f` |
 | Canvas / generative | `load_skill canvas-generative` |
+| Web stack, and the thesis needs a shader (see "Web shader trigger" below), with or without a 3D library | `load_skill webgl-surface`, then `load_ref webgl-surface references/surface.md` |
 | Android Compose | `load_skill compose-motion` (always) + `load_skill compose-graphics` (if scope=full or thesis is advanced - see below) |
 | Compose Multiplatform | `load_skill compose-motion` + `load_skill compose-multiplatform` (always); `load_skill swiftui-motion` if iOS target detected and SwiftUI interop demanded; `load_skill compose-graphics` if advanced |
 | SwiftUI iOS or macOS | `load_skill swiftui-motion` (always) + `load_skill swiftui-graphics` (if scope=full or thesis is advanced) |
@@ -853,6 +898,13 @@ The thesis is "advanced" (and triggers loading the graphics sub-skill) if it con
 - `holographic`, `CRT`, `displacement`, `ripple`
 
 Otherwise stick to the base motion sub-skill.
+
+**"Web shader trigger"** for `webgl-surface`: the thesis asks for a per-pixel transformation of
+something the page shows (an image or a video that melts, bends, refocuses or turns into another, a
+shape that merges with another), or names a `shader`, `WebGL`, `displacement` or a `distance field`.
+It needs no library, so a project without `three` is not a reason to give the idea up. A real 3D
+scene still goes to `threejs-r3f`. An effect CSS can do stays in CSS, and light scope never
+triggers it.
 <!-- genjutsu:shared:load:end -->
 
 <!-- genjutsu:shared:thesis-modules:start -->
@@ -928,7 +980,7 @@ Run the full audit checklist matching the detected stack. `design-audit` supplie
 
 **Before the checklist, outside light scope, read what this run composed from the code**, in render order (the markup, the root composable, the root view), and write six labelled entries, each with its `file:line`:
 
-- `First screen:` what it shows that the visual thesis names there, in the product's own values when it works on values, and treated as the page says the product treats it; that it shows it at rest, from the values the code starts with, before any input, scroll or script; and, from the sizes the code sets, what of it stands whole before any scroll on a short wide frame.
+- `First screen:` what it shows that the visual thesis names there, in the product's own values when it works on values, and treated as the page says the product treats it; that it shows it at rest, from the values the code starts with, before any input, scroll or script; from the sizes the code sets, what of it stands whole before any scroll on a short wide frame; and that neither it nor any later section draws an interface the project did not provide (fields, toggles, selectors, status chips, an app panel), with or without an example label, unless `Allowed patterns:` names one the brief or the user asked for.
 - `Sections:` on a wide frame, for the first screen and then each section in order, one line per section: what it adds that no earlier one showed, which starting edge it aligns to, and for each block that is not running text the width it takes and what sets it; two sections that differ carry the thesis's reason, and one that only restates is merged into the one it repeats.
 - `Narrowest frame:` what the first screen's one thing and every block wider than a line of text become on the narrowest frame the project meets (on native, the compact width at the largest text size), with the rule that does it; a part that carries the idea and leaves the frame, is cut there or loses what names its values is a problem.
 - `Empty stretches:` every stretch that holds nothing at rest (content that only scroll, script or input brings counts as nothing) and every area left unused beside a block, each with the thesis's reason, or `none`.
@@ -1065,17 +1117,20 @@ filled in:
 
 ```
 How did it come out? One minute, and plain or wrong counts as much as good:
-https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml&title=%5Boutput%5D+<skill>&version=<version>&host=<host>&model=<model>
+https://github.com/AThevon/genjutsu/discussions/new?category=run-reports&title=<skill>+on+<host>%2C+<model>&version=<version>&host=<host>&model=<model>
 ```
 
 `<skill>` is cast, paint or bunshin. `<version>` is the number in the `modules from` path when it
-holds one (`genjutsu/<version>/skills/_jutsu`), `<host>` where this ran (`Claude+Code+plugin`,
-`npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. In a value,
+holds one (`genjutsu/<version>/skills/_jutsu`), else the `version` of
+`<modules>/../../.claude-plugin/plugin.json` when that file exists, `<host>` where this ran (`Claude+Code+plugin`,
+`npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. The title repeats the two, so the list of reports reads "cast on
+Codex, gpt-5.5": when one is unknown, leave its part of the title out with it
+(`<skill>+on+<host>`, or `<skill>` alone). In a value,
 write a space as `+` and percent-encode every other character that is not a letter, a digit,
 `.`, `-` or `_`. Drop a parameter you do not know, never guess it. Nothing else goes in the URL:
 no request, project name, path or content.
 
-Print the link and stop there: never open it, never file the issue and never fill the form
+Print the link and stop there: never open it, never post the discussion and never fill the form
 yourself, in a headless run either. Nothing is sent unless the user opens the link and submits
 the form.
 <!-- genjutsu:shared:feedback:end -->
@@ -1114,6 +1169,7 @@ like the handed-over group of the audit.
 | "This animation would be cool even though the thesis says no bounce" | The thesis is law. Change it? Re-validate with the user first. |
 | "The audit can wait, the user seems happy" | The audit is not optional. Phase 5 always runs - shortened on light scope, never skipped. |
 | "Nobody is answering, so the safest thesis is the one that promises least" | A thesis that shows nothing passes every check and loses the page. Name the first screen and the one motion, or what stands in their place. |
+| "The brief says what the product does, so the first screen can show it working" | A model that never saw the product draws its category: an invoice table with status chips, a toggle per client, a currency selector, captioned "example". Show what the product hands over, as page content; its interface only from a real screenshot, recording or component. |
 | "The modules say otherwise, but the thesis is written, the audit will list it" | The audit comes after the code. Read the thesis against the modules right after LOAD: ask, or with nobody there revise it, unless the request approved it. |
 | "I can't render the approved font here, the system face is safer" | The sandbox is not the site. Load the approved face behind a matched fallback and say it was not rendered here. |
 | "This is a whole site, I'll switch to bunshin, it is clearly better" | Propose it once, with its cost, and switch only on a yes. It spends millions of tokens. |

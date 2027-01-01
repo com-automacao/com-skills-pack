@@ -86,7 +86,11 @@ const {
   dirGateKey,
   getDirGates,
   mergeDirGates,
-  capDirGates
+  capDirGates,
+  isDeniedCall,
+  getBatchLocks,
+  mergeBatchLocks,
+  capBatchLocks
 } = require('../lib/gateguard-state');
 
 // Session state — scoped per session to avoid cross-session races.
@@ -129,6 +133,8 @@ const ECC_ENABLE_VALUES = new Set(['1', 'true', 'on', 'enabled', 'enable', 'yes'
 // DROP COLUMN arm is bounded by `;` so it cannot join two separate statements,
 // and it requires the explicit COLUMN keyword so `ALTER COLUMN ... DROP
 // DEFAULT` / `DROP NOT NULL` (metadata-only changes) stay passive.
+const DESTRUCTIVE_SQL_STATEMENTS =
+  /\b(drop\s+(?:table|database|schema)|delete\s+from|alter\s+table\b[^;]*?\bdrop\s+column)\b/i;
 const DESTRUCTIVE_SQL =
   /\b(drop\s+(?:table|database|schema)|delete\s+from|truncate|alter\s+table\b[^;]*?\bdrop\s+column)\b/i;
 
@@ -398,9 +404,13 @@ function tokenizeAllowlistedShellWords(input) {
 }
 
 const SHELL_SEGMENT_SEPARATORS = new Set([';', '|', '&', '\n', '\r']);
-// Keep only the lexical information needed for Bash's reserved word `time`.
-// Quoted/escaped `time` is an external command, not a shell pipeline prefix.
+// Keep only the lexical information needed for Bash's reserved word `time`
+// and the command prefix words below. Quoted/escaped, each is an external
+// command, not shell syntax.
 const SHELL_TIME_TOKENS = new WeakMap();
+// Shell reserved words that a command can follow in the same segment:
+// `if x; then rm -rf dist; fi` splits into `then rm -rf dist`.
+const SHELL_COMMAND_PREFIX_WORDS = new Set(['!', 'if', 'then', 'elif', 'else', 'while', 'until', 'do', 'coproc']);
 
 /**
  * Quote-aware split of a command line into segments, with quotes removed from
@@ -426,7 +436,7 @@ function quoteAwareSegments(input) {
 
   const flushWord = () => {
     if (hasWord) {
-      if (literalWord && ['time', '-p', '--'].includes(current)) timeTokens.add(words.length);
+      if (literalWord && (['time', '-p', '--'].includes(current) || SHELL_COMMAND_PREFIX_WORDS.has(current))) timeTokens.add(words.length);
       words.push(current);
     }
     current = '';
@@ -436,7 +446,7 @@ function quoteAwareSegments(input) {
   const flushSegment = () => {
     flushWord();
     if (words.length) {
-      if (timeTokens.size) SHELL_TIME_TOKENS.set(words, timeTokens);
+      SHELL_TIME_TOKENS.set(words, timeTokens);
       segments.push(words);
     }
     words = [];
@@ -861,6 +871,10 @@ function unwrapLeadWrappers(tokens, allowShellBuiltins = true, allowDdLaunchers 
     if (argv[index] === '--' && timeTokens.has(index)) index += 1;
     return false;
   }
+  function skipReservedWord() {
+    index += 1;
+    return false;
+  }
   function skipCommandBuiltin() {
     allowShellTime = false;
     index += 1;
@@ -965,6 +979,10 @@ function unwrapLeadWrappers(tokens, allowShellBuiltins = true, allowDdLaunchers 
   }
   function leadWrapperFor(base) {
     if (isReservedTime()) return skipReservedTime;
+    // Like `time`, these are reserved only as raw words (a quoted or escaped
+    // one names a program) and only until a wrapper or an assignment. Tokens
+    // that carry no lexical information are read as raw, so they stay covered.
+    if (allowShellTime && SHELL_COMMAND_PREFIX_WORDS.has(argv[index]) && (!timeTokens || timeTokens.has(index))) return skipReservedWord;
     if (allowShellBuiltins && base === 'command') return skipCommandBuiltin;
     if (allowShellBuiltins && base === 'exec') return skipExecBuiltin;
     if (allowDdLaunchers && Object.prototype.hasOwnProperty.call(DD_LAUNCHER_OPTIONS, base)) return skipDdLauncher;
@@ -1524,7 +1542,221 @@ function isDestructiveFindExecCommand(argv) {
   return Boolean(sub && sub.command === 'reset' && sub.rest.includes('--hard'));
 }
 
-function isDestructiveBash(command) {
+// Search tools read their pattern as data: `grep -r truncate src/` runs no SQL.
+// Similarly, bare read-only file viewers, safe git subcommands, and test runners
+// naming a file or branch with `truncate` (e.g. `cat src/utils/truncate.ts`,
+// `git add src/utils/truncate.ts`, `npx vitest run truncate.test.ts`) do not run
+// SQL or the `truncate` CLI. Each exemption applies only to a single bare
+// pipeline with no shell metacharacters, redirections, or non-passive targets.
+const SQL_SEARCH_COMMANDS = new Set(['grep', 'egrep', 'fgrep', 'rg']);
+const SQL_PASSIVE_PIPE_TARGETS = new Set([...SQL_SEARCH_COMMANDS, 'head', 'tail', 'wc', 'cut']);
+const TRUNCATE_READONLY_COMMANDS = new Set(['cat', 'head', 'tail', 'wc', 'nl', 'ls', 'stat', 'diff', 'cmp']);
+const TRUNCATE_SAFE_GIT_GLOBAL_FLAGS = new Set([
+  '--no-pager', '-P', '--literal-pathspecs', '--glob-pathspecs',
+  '--noglob-pathspecs', '--icase-pathspecs', '--no-optional-locks'
+]);
+const TRUNCATE_SAFE_GIT_SUBCOMMANDS = new Set([
+  'add', 'blame', 'branch', 'checkout', 'diff', 'log',
+  'ls-files', 'merge', 'mv', 'push', 'show', 'status', 'switch'
+]);
+const TRUNCATE_BLOCKED_GIT_LONG_OPTIONS = [
+  '--output', '--ext-diff', '--textconv', '--exec', '--receive-pack', '--upload-pack', '--strategy',
+  '--discard-changes', '--delete', '--prune', '--mirror'
+];
+const TRUNCATE_BLOCKED_GIT_FORCE_OPTIONS = ['--force', '--force-with-lease', '--force-if-includes'];
+const TRUNCATE_BLOCKED_GIT_SHORT_FLAGS = {
+  branch: ['fDdMC', ''],
+  checkout: ['fB', 'b'],
+  switch: ['fC', 'c'],
+  push: ['fd', ''],
+  mv: ['f', ''],
+  merge: ['s', ''],
+};
+const TRUNCATE_JS_TEST_RUNNERS = new Set(['vitest', 'jest', 'mocha', 'playwright', 'ava', 'tap']);
+const TRUNCATE_BLOCKED_TEST_LONG_OPTIONS = [
+  '--output', '--outputfile', '--output-file', '--junitxml', '--junit-xml', '--resultlog', '--log-file', '--debug',
+  '--basetemp', '--override-ini', '--preload', '--script-shell', '--userconfig', '--globalconfig',
+  '--eval', '--print', '--require', '--import', '--loader', '--experimental-loader', '--exec', '--call',
+  '--shell', '--config', '--file', '--setupfiles', '--setupfilesafterenv', '--globalsetup',
+  '--globalteardown', '--resolver', '--runner', '--testenvironment', '--transform', '--reporters',
+  '--plugins', '--node-option', '--node-options'
+];
+const TRUNCATE_NODE_BUILTIN_REPORTERS = new Set(['spec', 'tap', 'dot', 'junit', 'lcov']);
+const TRUNCATE_VITEST_BUILTIN_REPORTERS = new Set(['default', 'verbose', 'dot', 'basic', 'json', 'tap', 'junit', 'blob', 'hanging-process']);
+const TRUNCATE_SQL_FILE_EXT = /\.(?:sql|cql|hql|ddl)$/i;
+
+function matchesLongOptionOrPrefix(token, blockedOptions) {
+  if (!token.startsWith('--') || token === '--') return false;
+  const optName = token.split('=')[0].toLowerCase();
+  return optName.length >= 3 && blockedOptions.some(blocked => blocked.startsWith(optName));
+}
+
+function parsePassivePipeline(raw) {
+  // Expansions and escapes stay active inside double quotes and can rebuild options.
+  if (/[$`\\]/.test(raw)) return null;
+  // Quoted text is literal; outside it, separators, redirections, groups, braces and globs could hide execution or writes.
+  const unquoted = stripQuotedStrings(raw);
+  if (/[\n\r;&<>(){}*?[\]'"]|\|\|/.test(unquoted.replace(/''|""/g, ''))) return null;
+  // rg launches programs via --pre/--hostname-bin, even when the option is quoted.
+  if (/--(?:pre|hostname-bin)\b/.test(raw.replace(/["']/g, ''))) return null;
+  const rawHeads = unquoted.split('|').map(segment => segment.trim().split(/\s+/)[0] || '');
+  if (rawHeads.some(head => !head)) return null;
+  const segments = quoteAwareSegments(raw);
+  if (segments.length !== rawHeads.length) return null;
+  if (segments.some((words, idx) => words[0] !== rawHeads[idx])) return null;
+  // Inherited ripgrep configuration can also launch a preprocessor. Only a
+  // leading --no-config is unambiguously an option, rather than another
+  // option's value or a filename after --. Apply this to downstream rg too.
+  if (process.env.RIPGREP_CONFIG_PATH && segments.some(
+    words => words[0] === 'rg' && words[1] !== '--no-config'
+  )) return null;
+  if (!rawHeads.slice(1).every(name => SQL_PASSIVE_PIPE_TARGETS.has(name))) return null;
+  return segments;
+}
+
+function isSafeTruncateGitCommand(argv) {
+  let subcommand = null;
+  let rest = [];
+  for (let i = 1; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (token === '-C') {
+      if (i + 1 >= argv.length || !argv[i + 1]) return false;
+      i += 1;
+      continue;
+    }
+    if (TRUNCATE_SAFE_GIT_GLOBAL_FLAGS.has(token)) continue;
+    if (token.startsWith('-')) return false;
+    subcommand = token.toLowerCase();
+    rest = argv.slice(i + 1);
+    break;
+  }
+  if (!subcommand || !TRUNCATE_SAFE_GIT_SUBCOMMANDS.has(subcommand)) return false;
+  const blockedShort = TRUNCATE_BLOCKED_GIT_SHORT_FLAGS[subcommand];
+  let sawCheckoutCreateBranch = false;
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (subcommand === 'push' && arg.startsWith(':')) return false;
+    if (arg === '--') {
+      if (subcommand === 'checkout') return false;
+      break;
+    }
+    if (blockedShort && arg.startsWith('-') && !arg.startsWith('--')
+      && hasBlockedShortFlag(arg.slice(1), blockedShort[0], blockedShort[1])) return false;
+    if (subcommand === 'checkout' && arg.startsWith('-') && !arg.startsWith('--')) {
+      const bIdx = arg.indexOf('b', 1);
+      if (bIdx !== -1 && (bIdx < arg.length - 1 || (i + 1 < rest.length && rest[i + 1] && !rest[i + 1].startsWith('-')))) {
+        sawCheckoutCreateBranch = true;
+      }
+    }
+    if (subcommand !== 'add' && matchesLongOptionOrPrefix(arg, TRUNCATE_BLOCKED_GIT_FORCE_OPTIONS)) return false;
+    if (subcommand === 'checkout' && matchesLongOptionOrPrefix(arg, ['--pathspec-from-file'])) return false;
+    if (matchesLongOptionOrPrefix(arg, TRUNCATE_BLOCKED_GIT_LONG_OPTIONS)) return false;
+  }
+  if (subcommand === 'checkout' && !sawCheckoutCreateBranch) return false;
+  return true;
+}
+
+function resolveTruncateTestRunner(argv) {
+  const cmd = argv[0];
+  if (TRUNCATE_JS_TEST_RUNNERS.has(cmd) || cmd === 'pytest') {
+    return { runner: cmd, args: argv.slice(1) };
+  }
+  if (cmd === 'npx') {
+    let i = 1;
+    while (i < argv.length && (argv[i] === '--no' || argv[i] === '--no-install')) i += 1;
+    if (argv[i] === '--') i += 1;
+    if (i >= argv.length || !TRUNCATE_JS_TEST_RUNNERS.has(argv[i])) return null;
+    return { runner: argv[i], args: argv.slice(i + 1) };
+  }
+  if (cmd === 'npm' || cmd === 'bun' || cmd === 'go' || cmd === 'cargo') {
+    return argv[1] === 'test' ? { runner: `${cmd}-test`, args: argv.slice(2) } : null;
+  }
+  if (cmd === 'pnpm' || cmd === 'yarn') {
+    return (argv[1] === 'test' || TRUNCATE_JS_TEST_RUNNERS.has(argv[1]))
+      ? { runner: argv[1], args: argv.slice(2) }
+      : null;
+  }
+  if (cmd === 'node') {
+    return argv[1] === '--test' ? { runner: 'node-test', args: argv.slice(2) } : null;
+  }
+  return null;
+}
+
+function readLongOptionValue(args, idx) {
+  const eq = args[idx].indexOf('=');
+  if (eq !== -1) return args[idx].slice(eq + 1);
+  return idx + 1 < args.length ? args[idx + 1] : '';
+}
+
+function checkReporterOption(runner, args, idx) {
+  const opt = args[idx].split('=')[0].toLowerCase();
+  if ((runner === 'npm-test' || runner === 'test')
+    && (opt === '--test-reporter' || opt.startsWith('--test-reporter-'))) return 'block';
+  if (runner === 'node-test') {
+    if (opt.startsWith('--test-reporter-')) return 'block';
+    if (opt === '--test-reporter') {
+      return TRUNCATE_NODE_BUILTIN_REPORTERS.has(readLongOptionValue(args, idx)) ? 'allow' : 'block';
+    }
+    return null;
+  }
+  if (runner === 'mocha' && matchesLongOptionOrPrefix(args[idx], ['--reporter'])) return 'block';
+  if (runner === 'vitest' && opt === '--reporter') {
+    return TRUNCATE_VITEST_BUILTIN_REPORTERS.has(readLongOptionValue(args, idx)) ? 'allow' : 'block';
+  }
+  return null;
+}
+
+function hasBlockedShortFlag(shortFlags, blockedChars, valueTakingChars = '') {
+  for (const ch of shortFlags) {
+    if (blockedChars.includes(ch)) return true;
+    if (valueTakingChars.includes(ch)) return false;
+  }
+  return false;
+}
+
+function isBlockedTruncateTestArg(runner, args, idx) {
+  const arg = args[idx];
+  if (TRUNCATE_SQL_FILE_EXT.test(arg)) return true;
+  const reporterDecision = checkReporterOption(runner, args, idx);
+  if (reporterDecision === 'block') return true;
+  if (reporterDecision === 'allow') return false;
+  const option = runner === 'vitest' ? arg.split('.')[0] : arg;
+  if (matchesLongOptionOrPrefix(option, TRUNCATE_BLOCKED_TEST_LONG_OPTIONS)) return true;
+  if (runner === 'go-test') return /^--?(?:test\.)?(?:exec|toolexec|o|trace|outputdir|[a-z]*profile)(?:=|$)/i.test(arg);
+  const shortFlags = arg.startsWith('-') && !arg.startsWith('--') ? arg.slice(1) : '';
+  if (!shortFlags) return false;
+  if (runner === 'node-test') return hasBlockedShortFlag(shortFlags, 'eprc');
+  if (runner === 'mocha') return hasBlockedShortFlag(shortFlags, 'roRcn', 'gftj');
+  if (runner === 'jest' || runner === 'vitest') return hasBlockedShortFlag(shortFlags, 'c', 't');
+  if (runner === 'playwright') return hasBlockedShortFlag(shortFlags, 'c', 'gj');
+  if (runner === 'bun-test') return hasBlockedShortFlag(shortFlags, 'r', 't');
+  if (runner === 'npm-test' || runner === 'test') return hasBlockedShortFlag(shortFlags, 'rcepoR', 't');
+  if (runner === 'pytest') return hasBlockedShortFlag(shortFlags, 'poc', 'kmrWn');
+  return false;
+}
+
+function isSafeTruncateTestRunner(argv) {
+  const resolved = resolveTruncateTestRunner(argv);
+  if (!resolved || resolved.args.length === 0) return false;
+  return !resolved.args.some((_, idx) => isBlockedTruncateTestArg(resolved.runner, resolved.args, idx));
+}
+
+function isSafeTruncateCommand(argv) {
+  if (!argv || argv.length === 0) return false;
+  if (TRUNCATE_READONLY_COMMANDS.has(argv[0])) return true;
+  if (argv[0] === 'git') return isSafeTruncateGitCommand(argv);
+  return isSafeTruncateTestRunner(argv);
+}
+
+function destructiveSqlPattern(raw, searchExemption) {
+  if (!searchExemption) return DESTRUCTIVE_SQL;
+  const passivePipeline = parsePassivePipeline(raw);
+  if (!passivePipeline) return DESTRUCTIVE_SQL;
+  if (SQL_SEARCH_COMMANDS.has(passivePipeline[0][0])) return null;
+  return isSafeTruncateCommand(passivePipeline[0]) ? DESTRUCTIVE_SQL_STATEMENTS : DESTRUCTIVE_SQL;
+}
+
+function isDestructiveBash(command, { searchExemption = false } = {}) {
   // SQL phrases live in command bodies, not as flag-bearing
   // arguments, so we still match them by regex - but on the input
   // after quoting AND subshell delimiters are normalized so phrases
@@ -1534,7 +1766,8 @@ function isDestructiveBash(command) {
   // command. dd is no longer part of this regex — see DESTRUCTIVE_SQL.
   const executable = stripHeredocBodies(raw);
   const flattened = explodeSubshells(stripQuotedStrings(executable));
-  if (DESTRUCTIVE_SQL.test(flattened)) return true;
+  const sqlPattern = destructiveSqlPattern(raw, searchExemption);
+  if (sqlPattern && sqlPattern.test(flattened)) return true;
 
   // Operator-supplied additional destructive patterns. Same scope as the
   // built-in SQL regex: matched against the quote-stripped, subshell-
@@ -1561,7 +1794,7 @@ function isDestructiveBash(command) {
   const segments = bodies.flatMap(splitCommandSegments);
   for (const segment of segments) {
     const stripped = stripQuotedStrings(segment);
-    if (DESTRUCTIVE_SQL.test(stripped)) return true;
+    if (sqlPattern && sqlPattern.test(stripped)) return true;
     if (extra && extra.test(stripped)) return true;
     if (isDestructiveRmOrGit(tokenize(segment))) return true;
   }
@@ -1588,7 +1821,8 @@ function classifyDestructiveCommand(toolName, command) {
   if (normalizedTool !== 'bash' && normalizedTool !== 'powershell') return [];
 
   const findings = [
-    ...(isDestructiveBash(command) ? ['gateguard.bash-compatible-destructive'] : []),
+    // The search exemption follows Bash quoting rules, so PowerShell keeps the conservative SQL match.
+    ...(isDestructiveBash(command, { searchExemption: normalizedTool === 'bash' }) ? ['gateguard.bash-compatible-destructive'] : []),
     ...(normalizedTool === 'powershell' ? classifyPowerShellDestructiveCommand(command) : []),
   ];
   return [...new Set(findings)];
@@ -1710,6 +1944,7 @@ function saveState(state) {
     let mergedDenials = getDenialCount(state);
     let mergedCredited = getCreditedCount(state);
     let mergedDirGates = getDirGates(state);
+    let mergedBatchLocks = getBatchLocks(state);
     let mergedDenialsByClass = getClassCounts(state, 'denials_by_class');
     let mergedCreditedByClass = getClassCounts(state, 'credited_by_class');
     let mergedSiblingAllows = getSiblingAllowCount(state);
@@ -1729,6 +1964,7 @@ function saveState(state) {
         mergedDenials = Math.max(mergedDenials, getDenialCount(diskState));
         mergedCredited = Math.max(mergedCredited, getCreditedCount(diskState));
         mergedDirGates = mergeDirGates(getDirGates(diskState), mergedDirGates);
+        mergedBatchLocks = mergeBatchLocks(getBatchLocks(diskState), mergedBatchLocks);
         mergedDenialsByClass = mergeClassCounts(getClassCounts(diskState, 'denials_by_class'), mergedDenialsByClass);
         mergedCreditedByClass = mergeClassCounts(getClassCounts(diskState, 'credited_by_class'), mergedCreditedByClass);
         mergedSiblingAllows = Math.max(mergedSiblingAllows, getSiblingAllowCount(diskState));
@@ -1746,6 +1982,7 @@ function saveState(state) {
       fact_force_denials: mergedDenials,
       fact_force_credited: mergedCredited,
       dir_gates: capDirGates(mergedDirGates),
+      batch_locks: capBatchLocks(mergedBatchLocks),
       denials_by_class: mergedDenialsByClass,
       credited_by_class: mergedCreditedByClass,
       sibling_allows: mergedSiblingAllows,
@@ -1757,20 +1994,8 @@ function saveState(state) {
     // Atomic write: temp file + rename prevents partial reads
     tmpFile = `${stateFile}.tmp.${process.pid}.${crypto.randomBytes(4).toString('hex')}`;
     fs.writeFileSync(tmpFile, JSON.stringify(finalState, null, 2), 'utf8');
-    try {
-      fs.renameSync(tmpFile, stateFile);
-    } catch (error) {
-      if (error && (error.code === 'EEXIST' || error.code === 'EPERM')) {
-        try {
-          fs.unlinkSync(stateFile);
-        } catch (_) {
-          /* ignore */
-        }
-        fs.renameSync(tmpFile, stateFile);
-      } else {
-        throw error;
-      }
-    }
+    // Failed replacement must leave the previous snapshot intact.
+    fs.renameSync(tmpFile, stateFile);
     tmpFile = null;
     return true;
   } catch (_) {
@@ -1857,7 +2082,7 @@ function markCheckedWith(key, update) {
   return { ok: saveState(state), value };
 }
 
-function markCheckedAndCountDenial(key, { cls, dirGate, cap = Number.POSITIVE_INFINITY } = {}) {
+function markCheckedAndCountDenial(key, { cls, dirGate, denied = null, cap = Number.POSITIVE_INFINITY } = {}) {
   const { ok, value: denials } = markCheckedWith(key, state => {
     if (getDenialCount(state) >= cap) {
       return { state: { ...state, cap_allows: getCapAllowCount(state) + 1 }, value: null };
@@ -1868,8 +2093,17 @@ function markCheckedAndCountDenial(key, { cls, dirGate, cap = Number.POSITIVE_IN
       fact_force_denials: ordinal,
       ...(cls ? { denials_by_class: incrementClassCount(getClassCounts(state, 'denials_by_class'), cls) } : {}),
       ...(dirGate
-        ? { dir_gates: withEntry(getDirGates(state), dirGate.key, { turn: dirGate.turn || null, at: Date.now(), first: dirGate.first, ordinal }) }
-        : {})
+        ? {
+            dir_gates: withEntry(getDirGates(state), dirGate.key, {
+              turn: dirGate.turn || null,
+              at: Date.now(),
+              first: dirGate.first,
+              ordinal,
+              ...(denied ? { call: denied.call, seen: denied.seen, ...(denied.batch ? { batch: denied.batch } : {}) } : {})
+            })
+          }
+        : {}),
+      ...(denied ? { batch_locks: withEntry(getBatchLocks(state), key, { ...denied, at: Date.now() }) } : {})
     };
     return { state: next, value: ordinal };
   });
@@ -2094,18 +2328,53 @@ const READ_ONLY_GIT_SUBCOMMANDS = new Map([
 
 // --- Gate messages ---
 
+// Closing line of every full fact-forcing denial. The gate never reads the
+// assistant's text, so facts written before a denial, even in the message
+// that sent the call, do not count. Saying so keeps agents from writing
+// them once in advance and again after the denial (#4242).
+const PRIOR_FACTS_NOTICE = 'Facts stated before this denial, including in the message that sent this call, are not counted. ';
+const RETRY_LINE = PRIOR_FACTS_NOTICE + 'Present the facts in your reply now, then retry the same operation.';
+const DESTRUCTIVE_RETRY_LINE = PRIOR_FACTS_NOTICE +
+  'Present the facts in your reply now, then resend the identical command verbatim (any edit, added flag, chained command, or split path counts as a new attempt).';
+
 /**
- * Batch-consistency warning (#3136). A first-touch denial marks the file
- * checked so the retry passes; a parallel batch of edits to one
- * not-yet-touched file therefore partially applies (first call denied,
- * siblings allowed). Hooks see calls one at a time and cannot lock a
- * batch, so the denial must say this out loud: name the file and tell
- * the agent that siblings may already have been applied.
+ * Batch-consistency note (#3136, #3936). A first-touch denial marks the
+ * file checked so the retry passes. When the pending call's batch is found
+ * in the transcript, the denial also locks the file for that batch, so the
+ * later siblings are denied too (`locked`), but earlier allowed edits are
+ * never rolled back. Otherwise
+ * the hook cannot tell siblings from the retry, so the denial says out
+ * loud that siblings may already have been applied.
+ * see docs/gateguard/design-notes.md#same-batch-siblings
  */
-function batchSiblingWarning(safePath) {
+function batchSiblingWarning(safePath, locked = false) {
+  if (locked) {
+    return (
+      `Other edits to ${safePath} from this batch are denied too. Earlier edits may already have been applied. ` +
+      'Re-read the file and resend every denied edit with the retry.'
+    );
+  }
   return (
     `If this call was sent in a parallel batch, other edits to ${safePath} from that batch ` +
     'may already have been applied. Re-read the file before building on them.'
+  );
+}
+
+/** see docs/gateguard/design-notes.md#sibling-collapse */
+function sameBatchSiblingGateMsg(filePath, gate) {
+  return (
+    `[Fact-Forcing Gate] The write of ${sanitizePath(gate.first)} in this same batch was denied at first touch, ` +
+    `so the new file ${sanitizePath(filePath)} in the same directory is denied too. ` +
+    'Present the facts that denial asked for, then resend every denied write from this batch.'
+  );
+}
+
+function sameBatchGateMsg(filePath) {
+  const safe = sanitizePath(filePath);
+  return (
+    `[Fact-Forcing Gate] An earlier edit to ${safe} in this same batch was denied at first touch, ` +
+    `so this one is denied too. Earlier edits may already have been applied. ` +
+    'Re-read the file, present the facts that denial asked for, then resend every denied edit to this file from this batch.'
   );
 }
 
@@ -2114,7 +2383,7 @@ function questionOptions() {
   return { externalContract: ECC_ENABLE_VALUES.has(normalizeEnvValue(process.env.GATEGUARD_EXTERNAL_CONTRACT_QUESTION)) };
 }
 
-function firstTouchGateMsg(filePath, isWrite, cls, profile) {
+function firstTouchGateMsg(filePath, isWrite, cls, profile, locked = false) {
   const safe = sanitizePath(filePath);
   const questions = questionIdsFor(cls, isWrite, profile, questionOptions()).map(questionText);
   return [
@@ -2124,9 +2393,9 @@ function firstTouchGateMsg(filePath, isWrite, cls, profile) {
     '',
     ...questions.map((question, index) => `${index + 1}. ${question}`),
     '',
-    batchSiblingWarning(safe),
+    batchSiblingWarning(safe, locked),
     '',
-    'Present the facts, then retry the same operation.'
+    RETRY_LINE
   ].join('\n');
 }
 
@@ -2135,13 +2404,13 @@ function firstTouchGateMsg(filePath, isWrite, cls, profile) {
  * (#2142). Carries the denial ordinal so consecutive denials differ
  * textually, and a one-line recovery hint instead of the multi-line block.
  */
-function condensedGateMsg(action, filePath, ordinal, { cls = 'code', targetNote = '', profile = null, missNote = '' } = {}) {
+function condensedGateMsg(action, filePath, ordinal, { cls = 'code', targetNote = '', profile = null, missNote = '', locked = false } = {}) {
   const safe = sanitizePath(filePath);
   const hint = condensedHintFor(cls, action === 'creation', profile, questionOptions());
   return (
     `[Fact-Forcing Gate] (denial #${ordinal} this session) First ${action} of ${safe}: ` +
     `${hint} ` +
-    `${batchSiblingWarning(safe)} ` +
+    `${batchSiblingWarning(safe, locked)} ` +
     (missNote ? `${missNote} ` : '') +
     (targetNote ? `${targetNote} ` : '') +
     (showRecoveryHints()
@@ -2152,7 +2421,6 @@ function condensedGateMsg(action, filePath, ordinal, { cls = 'code', targetNote 
 
 const SENSITIVE_TARGET_NOTE = 'Sensitive target: prior-search credit, sibling collapse, and the denial cap do not apply.';
 const HARD_LINKED_TARGET_NOTE = 'Hard-linked target: prior-search credit, sibling collapse, and the denial cap do not apply.';
-const RETRY_LINE = 'Present the facts, then retry the same operation.';
 
 function withNoteBeforeRetry(message, note) {
   if (!note) return message;
@@ -2172,7 +2440,7 @@ function denialReason(sensitive, linked, missNote, miss) {
   return missNote ? `near-miss:${miss.reason}` : 'first-touch';
 }
 
-function firstTouchDenial(filePath, { isWrite, denials, cls, sensitive, linked = false, profile, miss, reason }) {
+function firstTouchDenial(filePath, { isWrite, denials, cls, sensitive, linked = false, profile, miss, reason, locked = false }) {
   const targetNote = restrictedTargetNote(sensitive, linked);
   const missNote = targetNote ? '' : closestMissNote(miss);
   recordDecision('deny', reason || denialReason(sensitive, linked, missNote, miss), {
@@ -2184,9 +2452,9 @@ function firstTouchDenial(filePath, { isWrite, denials, cls, sensitive, linked =
   });
   if (denials > getFullDenialBudget()) {
     const action = isWrite ? 'creation' : 'edit';
-    return denyResult(condensedGateMsg(action, filePath, denials, { cls, targetNote, profile, missNote }), { includeRecoveryHint: false });
+    return denyResult(condensedGateMsg(action, filePath, denials, { cls, targetNote, profile, missNote, locked }), { includeRecoveryHint: false });
   }
-  const message = withNoteBeforeRetry(firstTouchGateMsg(filePath, isWrite, cls, profile), missNote);
+  const message = withNoteBeforeRetry(firstTouchGateMsg(filePath, isWrite, cls, profile, locked), missNote);
   return denyResult(targetNote ? withNoteBeforeRetry(message, targetNote) : message, {
     narrowRecoveryHint: EDIT_WRITE_NARROW_RECOVERY_HINT
   });
@@ -2202,7 +2470,7 @@ function destructiveBashMsg() {
     '2. Write a one-line rollback procedure',
     "3. Quote the user's current instruction verbatim",
     '',
-    'Present the facts, then retry the same operation.'
+    DESTRUCTIVE_RETRY_LINE
   ].join('\n');
 }
 
@@ -2216,7 +2484,7 @@ function routineShellMsg(toolName) {
     '1. The current user request in one sentence',
     '2. What this specific command verifies or produces',
     '',
-    'Present the facts, then retry the same operation.'
+    RETRY_LINE
   ].join('\n');
 }
 
@@ -2262,12 +2530,15 @@ function denyResult(reason, options = {}) {
   };
 }
 
+const STATE_PERSISTENCE_WARNING = '[Fact-Forcing Gate] GateGuard state could not be persisted. Check GATEGUARD_STATE_DIR or filesystem permissions.';
+
+function withPersistenceWarning(result, persisted) {
+  return persisted ? result : { ...result, stderr: STATE_PERSISTENCE_WARNING };
+}
+
 function allowWithStateWarning() {
   recordDecision('pass', 'state-error');
-  return {
-    stderr: '[Fact-Forcing Gate] GateGuard state could not be persisted; allowing this operation to avoid a permanent retry loop. Check GATEGUARD_STATE_DIR or filesystem permissions.',
-    exitCode: 0
-  };
+  return { stderr: `${STATE_PERSISTENCE_WARNING} Allowing this operation to avoid a permanent retry loop.`, exitCode: 0 };
 }
 
 // --- Prior-search credit ---
@@ -2561,8 +2832,63 @@ function gateSingleEdit(ctx) {
   const fileKey = canonicalPathKey(filePath, data);
   if (!isChecked([fileKey, filePath])) return firstTouchSingleEdit(ctx, filePath, fileKey);
 
+  const { denial, persisted } = sameBatchDenial(ctx, filePath, fileKey);
+  if (denial) return withPersistenceWarning(denial, persisted);
+  if (!persisted) return allowWithStateWarning();
+
   recordDecision('pass-checked', 'checked', { target: filePath });
   return rawInput; // allow
+}
+
+// --- Same-batch siblings ---
+// see docs/gateguard/design-notes.md#same-batch-siblings
+
+/** The pending call as a denial records it; null when it could not be told apart later. */
+function pendingDeniedCall(ctx) {
+  const denied = turnScan().deniedCallFor(ctx.getTurnScan(), ctx.data);
+  // Ids the state file would drop on read are not recorded, so no denial promises a lock it cannot keep.
+  return isDeniedCall(denied) ? denied : null;
+}
+
+/** Positive evidence ending inference, rather than absence caused by a clipped tail. */
+function inferenceEnded(scan, denied) {
+  if (!denied.turn || !scan || !(scan.resultIds instanceof Set) || !(scan.batchIds instanceof Map) || currentTurnId(scan) !== denied.turn) return false;
+  if (scan.resultIds.has(denied.call)) return true;
+  const newest = scan.newestMessageId;
+  const previous = denied.batch || scan.batchIds.get(denied.call) || denied.seen;
+  return typeof newest === 'string' && newest !== '' && newest !== previous;
+}
+
+/** Batch membership and whether observed settlement could be persisted. */
+function inDeniedBatch(ctx, denied) {
+  if (!isDeniedCall(denied)) return { sameBatch: false, persisted: true };
+  const scan = ctx.getTurnScan();
+  const located = scan && scan.batchIds instanceof Map ? scan.batchIds.get(denied.call) : null;
+  const batch = denied.batch || (typeof located === 'string' && located.length <= 128 && located ? located : undefined);
+  const ended = denied.inference_ended === true || inferenceEnded(scan, denied);
+  const enriched = { ...denied, ...(batch ? { batch } : {}), ...(ended ? { inference_ended: true } : {}) };
+  let persisted = true;
+  if (batch !== denied.batch || (ended && denied.inference_ended !== true)) {
+    const state = loadState();
+    const enrich = entries => Object.fromEntries(Object.entries(entries).map(([key, entry]) => [
+      key, entry.call === denied.call && entry.turn === denied.turn
+        ? { ...entry, ...(batch ? { batch } : {}), ...(ended ? { inference_ended: true } : {}) }
+        : entry
+    ]));
+    const next = { ...state, batch_locks: enrich(getBatchLocks(state)), dir_gates: enrich(getDirGates(state)) };
+    persisted = saveState(next) || saveState(next);
+  }
+  return { sameBatch: turnScan().isSameBatchAsDenied(scan, ctx.data, enriched), persisted };
+}
+
+/** Deny a checked file's edit when it comes from the batch whose first touch was denied. */
+function sameBatchDenial(ctx, filePath, fileKey) {
+  const locks = getBatchLocks(loadState());
+  if (!Object.hasOwn(locks, fileKey)) return { denial: null, persisted: true };
+  const { sameBatch, persisted } = inDeniedBatch(ctx, locks[fileKey]);
+  if (!sameBatch) return { denial: null, persisted };
+  recordDecision('batch-deny', 'same-batch', { target: filePath, key: fileKey });
+  return { denial: denyResult(sameBatchGateMsg(filePath), { includeRecoveryHint: false }), persisted };
 }
 
 function singleEditProfile(ctx, filePath, cls, restricted) {
@@ -2605,6 +2931,14 @@ function firstTouchSingleEdit(ctx, filePath, fileKey) {
     return { additionalContext: trivialNote(filePath), exitCode: 0 };
   }
   const { sibling, dirGate } = newFileCollapse(ctx, filePath, cls, isNewFile, restricted);
+  const siblingBatch = sibling ? inDeniedBatch(ctx, sibling) : { sameBatch: false, persisted: true };
+  if (siblingBatch.sameBatch) {
+    // The gate was opened by a denial in this call's own batch, which the model
+    // has not read yet. Nothing is marked checked: the resend collapses.
+    recordDecision('batch-deny', 'same-batch-dir', { target: filePath, cls, sensitive, profile });
+    return withPersistenceWarning(denyResult(sameBatchSiblingGateMsg(filePath, sibling), { includeRecoveryHint: false }), siblingBatch.persisted);
+  }
+  if (!siblingBatch.persisted) return allowWithStateWarning();
   if (sibling) {
     if (!markCheckedAndCountSibling(fileKey)) {
       return allowWithStateWarning();
@@ -2613,7 +2947,8 @@ function firstTouchSingleEdit(ctx, filePath, fileKey) {
     return { additionalContext: siblingNote(sibling), exitCode: 0 };
   }
   const cap = restricted ? Number.POSITIVE_INFINITY : getMaxDenialBudget();
-  const { ok, denials } = markCheckedAndCountDenial(fileKey, { cls, dirGate, cap });
+  const denied = pendingDeniedCall(ctx);
+  const { ok, denials } = markCheckedAndCountDenial(fileKey, { cls, dirGate, denied, cap });
   if (!ok) {
     return allowWithStateWarning();
   }
@@ -2623,7 +2958,7 @@ function firstTouchSingleEdit(ctx, filePath, fileKey) {
     return rawInput;
   }
   const miss = restricted ? null : findClosestMiss(getTurnScan(), filePath, isNewFile, data);
-  return firstTouchDenial(filePath, { isWrite: toolName === 'Write', denials, cls, sensitive, linked, profile, miss });
+  return firstTouchDenial(filePath, { isWrite: toolName === 'Write', denials, cls, sensitive, linked, profile, miss, locked: denied !== null });
 }
 
 // --- MultiEdit ---
@@ -2634,6 +2969,7 @@ function gateMultiEdit(ctx) {
   if (inSubagent) return gateMultiEditSubagent(edits, data, rawInput);
 
   const batch = { notes: [], trivialKeys: new Set() };
+  let persisted = true;
   for (const edit of edits) {
     const filePath = (edit && edit.file_path) || '';
     const exempt = exemptReason(filePath, data);
@@ -2644,16 +2980,19 @@ function gateMultiEdit(ctx) {
     const fileKey = canonicalPathKey(filePath, data);
     if (batch.trivialKeys.has(fileKey)) continue;
     if (isChecked([fileKey, filePath])) {
+      const checked = sameBatchDenial(ctx, filePath, fileKey);
+      persisted = persisted && checked.persisted;
+      if (checked.denial) return withPersistenceWarning(checked.denial, persisted);
       recordDecision('pass-checked', 'checked', { target: filePath, key: fileKey });
       continue;
     }
     const result = firstTouchMultiEdit(ctx, edits, filePath, fileKey, batch);
-    if (result) return result;
+    if (result) return withPersistenceWarning(result, persisted);
   }
   if (batch.notes.length > 0) {
-    return { additionalContext: batch.notes, exitCode: 0 };
+    return withPersistenceWarning({ additionalContext: batch.notes, exitCode: 0 }, persisted);
   }
-  return rawInput; // allow
+  return persisted ? rawInput : allowWithStateWarning(); // allow
 }
 
 function gateMultiEditSubagent(edits, data, rawInput) {
@@ -2695,7 +3034,8 @@ function firstTouchMultiEdit(ctx, edits, filePath, fileKey, batch) {
     return null;
   }
   const cap = restricted ? Number.POSITIVE_INFINITY : getMaxDenialBudget();
-  const { ok, denials } = markCheckedAndCountDenial(fileKey, { cls, cap });
+  const denied = pendingDeniedCall(ctx);
+  const { ok, denials } = markCheckedAndCountDenial(fileKey, { cls, denied, cap });
   if (!ok) {
     return allowWithStateWarning();
   }
@@ -2705,7 +3045,7 @@ function firstTouchMultiEdit(ctx, edits, filePath, fileKey, batch) {
     return null;
   }
   const miss = restricted ? null : findClosestMiss(getTurnScan(), filePath, false, data);
-  return firstTouchDenial(filePath, { isWrite: false, denials, cls, sensitive, linked, profile, miss });
+  return firstTouchDenial(filePath, { isWrite: false, denials, cls, sensitive, linked, profile, miss, locked: denied !== null });
 }
 
 // --- Bash / PowerShell ---

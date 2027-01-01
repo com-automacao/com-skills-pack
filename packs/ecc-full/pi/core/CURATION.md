@@ -1,6 +1,6 @@
 # Curation
 
-pi/core includes 138 of 327 skills and 24 of 98 commands from the root of ECC.
+pi/core includes 139 of 330 skills and 24 of 99 commands from the root of ECC.
 Everything excluded is listed here with its reason.
 
 ## Rules
@@ -28,6 +28,7 @@ Exclude anything that:
 | `autonomous-agent-harness` | Claude-Code-only autonomous harness (hooks, scheduling, computer use) |
 | `autonomous-loops` | Claude-Code-only autonomous loops |
 | `benchmark-methodology` | competitive/marketing benchmarking |
+| `audio-plugin-state-recall` | niche audio plug-in domain pack |
 | `blender-motion-state-inspection` | niche 3D/Blender domain pack |
 | `brand-discovery` | brand/marketing content |
 | `brand-voice` | marketing/outreach voice profiling |
@@ -137,6 +138,7 @@ Exclude anything that:
 | `orch-pipeline` | Claude-Code-only orch-* orchestration |
 | `orch-refine-code` | Claude-Code-only orch-* orchestration |
 | `plan-canvas` | Claude-Code-only plan canvas server |
+| `ui-canvas` | requires the local UI Canvas server outside the offline core profile |
 | `plan-orchestrate` | ECC orchestration prompt generator over the full catalog |
 | `plankton-code-quality` | Claude-Code-only write-time hooks |
 | `prediction-market-oracle-research` | venture-specific prediction-market-* |
@@ -262,6 +264,7 @@ Exclude anything that:
 | `orch-refine-code` | Claude-Code-only orch-* orchestration |
 | `orch-review` | Claude-Code-only orch-* orchestration |
 | `plan-canvas` | Claude-Code-only plan canvas server |
+| `ui-canvas` | requires the local UI Canvas server outside the offline core profile |
 | `pm2` | PM2 runtime process manager ops |
 | `project-init` | ECC install-manifest onboarding plan |
 | `projects` | instincts (continuous-learning) |

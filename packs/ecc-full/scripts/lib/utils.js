@@ -8,6 +8,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { execSync, spawnSync } = require('child_process');
+const { hasInvalidShellSyntax } = require('./trusted-command-syntax');
 
 // Platform detection
 const isWindows = process.platform === 'win32';
@@ -516,11 +517,7 @@ function runCommand(cmd, options = {}) {
     return { success: false, output: 'runCommand blocked: unrecognized command prefix' };
   }
 
-  // Reject shell metacharacters. $() and backticks are evaluated inside
-  // double quotes, so block $ and ` anywhere in cmd. Other operators
-  // (;|&) are literal inside quotes, so only check unquoted portions.
-  const unquoted = cmd.replace(/"[^"]*"/g, '').replace(/'[^']*'/g, '');
-  if (/[;|&\n]/.test(unquoted) || /[`$]/.test(cmd)) {
+  if (hasInvalidShellSyntax(cmd)) {
     return { success: false, output: 'runCommand blocked: shell metacharacters not allowed' };
   }
 
@@ -554,11 +551,18 @@ function isGitRepo(options = {}) {
 function getGitModifiedFiles(patterns = [], options = {}) {
   if (!isGitRepo(options)) return [];
 
-  // Paths from the repository root even when diff.relative is set.
-  const result = runCommand('git -c diff.relative=false diff --name-only HEAD', options);
-  if (!result.success) return [];
+  // Paths from the repository root even when diff.relative is set, and
+  // NUL-separated, because Git quotes non-ASCII and special names otherwise.
+  // Not through runCommand, whose trim() would cut a space or tab from the
+  // start of the first name.
+  const result = spawnSync('git', ['-c', 'diff.relative=false', 'diff', '--name-only', '-z', 'HEAD'], {
+    encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'pipe'],
+    ...options
+  });
+  if (result.error || result.status !== 0) return [];
 
-  let files = result.output.split('\n').filter(Boolean);
+  let files = result.stdout.split('\0').filter(Boolean);
 
   if (patterns.length > 0) {
     // Pre-compile patterns, skipping invalid ones

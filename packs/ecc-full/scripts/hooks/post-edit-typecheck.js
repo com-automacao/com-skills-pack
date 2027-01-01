@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * PostToolUse Hook: TypeScript check after editing .ts/.tsx files
+ * PostToolUse Hook: TypeScript check after editing .ts/.tsx/.mts/.cts files
  *
  * Cross-platform (Windows, macOS, Linux)
  *
@@ -56,7 +56,7 @@ if (require.main === module) {
       const input = JSON.parse(data);
       const filePath = input.tool_input?.file_path;
 
-      if (filePath && /\.(ts|tsx)$/.test(filePath)) {
+      if (filePath && /\.(?:[cm]?ts|tsx)$/.test(filePath)) {
         const resolvedPath = path.resolve(filePath);
         if (!fs.existsSync(resolvedPath)) {
           process.stdout.write(data, () => process.exit(0));
@@ -79,7 +79,9 @@ if (require.main === module) {
           try {
             // Use npx.cmd on Windows to avoid shell: true which enables command injection
             const npxBin = process.platform === "win32" ? "npx.cmd" : "npx";
-            execFileSync(npxBin, ["tsc", "--noEmit", "--pretty", "false"], {
+            // Without --no-install and with no TypeScript installed, npx downloads
+            // and runs the npm package named `tsc`, which is not the compiler.
+            execFileSync(npxBin, ["--no-install", "tsc", "--noEmit", "--pretty", "false"], {
               cwd: dir,
               encoding: "utf8",
               stdio: ["pipe", "pipe", "pipe"],
@@ -105,6 +107,12 @@ if (require.main === module) {
                 "[Hook] TypeScript errors in " + path.basename(filePath) + ":",
               );
               relevantLines.forEach((line) => console.error(line));
+            } else if (err.status > 0 && !/error TS\d+:/.test(output)) {
+              // tsc prints a code with every error. Without one, npx found no
+              // TypeScript, or ran the wrong `tsc` from its cache.
+              console.error(
+                "[Hook] TypeScript check could not complete in " + dir + ": is TypeScript installed?",
+              );
             }
           }
         }

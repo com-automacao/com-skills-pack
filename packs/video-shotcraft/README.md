@@ -10,7 +10,7 @@
 
 <a href="#support"><img src="https://img.shields.io/badge/%E2%98%95%20Support%20author-16803C?style=for-the-badge" alt="☕ Support author" height="32"></a>
 
-**English** | [中文](README_CN.md) | [繁體中文](README_TW.md) | [日本語](README_JA.md) | [Русский](README_RU.md) | [Türkçe](README_TR.md)
+**English** | [中文](README_CN.md) | [繁體中文](README_TW.md) | [日本語](README_JA.md) | [Русский](README_RU.md) | [Türkçe](README_TR.md) | [العربية](README_AR.md)
 
 [![Gallery](https://img.shields.io/badge/Gallery-live%20previews-d3923c)](https://vincentwei1021.github.io/video-shotcraft/) <a href="#wechat-community"><img src="https://img.shields.io/badge/WeChat%20community-07C160?style=flat&amp;logo=wechat&amp;logoColor=white" alt="WeChat community" height="20"></a>
 [![Showcase](https://img.shields.io/badge/Showcase-community%20videos-7c3aed)](https://vincentwei1021.github.io/video-shotcraft/showcase.html)
@@ -63,23 +63,23 @@ sharp, on-brand and fully editable.
 <table>
 <tr>
 <td align="center" valign="middle" width="25%">
-  <a href="https://apinebula.ai/ref/HLROcb4p"><img src="./assets/readme/sponsors/apinebula.png" width="200" alt="APINEBULA logo"></a><br>
-  <a href="https://apinebula.ai/ref/HLROcb4p"><b>APINEBULA</b></a>
+  <a href="https://hiapi.ai/invite/shotcraft?utm_source=github&amp;utm_medium=sponsor&amp;utm_campaign=video-shotcraft&amp;utm_content=readme_en"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/sponsors/hiapi-logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/readme/sponsors/hiapi-logo-light.svg">
+    <img src="./assets/readme/sponsors/hiapi-logo-light.svg" width="180" alt="HiAPI logo">
+  </picture></a><br>
+  <a href="https://hiapi.ai/invite/shotcraft?utm_source=github&amp;utm_medium=sponsor&amp;utm_campaign=video-shotcraft&amp;utm_content=readme_en"><b>HiAPI</b></a>
 </td>
 <td>
-  <p>Thanks to APINEBULA for sponsoring this project! APINEBULA is an enterprise-grade AI aggregation platform operated by 银河录像局. Backed by its parent platform's resources, it provides stable, cost-effective access to large language model APIs for developers, teams and enterprises. Access full-capability Claude, GPT, Gemini and other leading models through one API, with model pricing starting at 6% of the regular price. Enterprise services include high concurrency, formal contracts, corporate bank transfers and invoicing.</p>
-  <p><a href="https://apinebula.ai/ref/HLROcb4p">Register through this link</a> and enter the promo code <b>video</b> when topping up to get <b>10% off</b>.</p>
-</td>
-</tr>
-<tr>
-<td align="center" valign="middle" width="25%">
-  <a href="https://www.openlux.ai/register?channel=c_n68puogw"><img src="./assets/readme/sponsors/openlux.png" width="168" alt="OpenLux logo"></a><br>
-  <a href="https://www.openlux.ai/register?channel=c_n68puogw"><b>OpenLux</b></a>
-</td>
-<td>
-  <p>Thank you to OpenLux for sponsoring this project! OpenLux is an all-in-one AI platform for businesses, bringing together leading AI models from major providers worldwide. With fast, reliable service and responsive technical support, OpenLux offers base pricing for Claude, OpenAI, and Gemini models as low as 8.82%, 4%, and 8% of official rates, respectively.</p>
-  <p>Exclusive offer for video-shotcraft users: Sign up through our referral link and enjoy up to 7.5% off credit top-ups!</p>
-  <p><a href="https://www.openlux.ai/register?channel=c_n68puogw">Get started with OpenLux →</a></p>
+  <p><b>HiAPI | Images, B-roll, Voiceover, Music &amp; SFX for Your Promo, All on One API Key</b></p>
+  <p>video-shotcraft handles the shots and motion. HiAPI supplies whatever else your promo is missing. Connect HiAPI's <b>hosted MCP</b> (<code>https://mcp.hiapi.sh/mcp</code>) to Claude Code or Codex and generate assets as you go, with no separate accounts for image, video and audio tools.</p>
+  <p>🖼️ <b>Images &amp; backgrounds</b>: Seedream 5.5 (from &#36;0.0156/img), Nano Banana 3 (from &#36;0.0286/img), GPT Image 2.6<br>
+  🎬 <b>B-roll</b>: Seedance 2.0-mini (from &#36;0.0177/s), Kling 4.5 (from &#36;0.0631/s), Veo 3.1<br>
+  🎙️ <b>Voiceover &amp; SFX</b>: ElevenLabs (sound effects &#36;0.0029/s)<br>
+  🎵 <b>Music</b>: MiniMax Music 3 (about &#36;0.16 per minute)</p>
+  <p>150+ models on one balance. Pay as you go, no monthly fee, and <b>failed tasks are refunded automatically</b>.</p>
+  <p>🎁 <b>video-shotcraft exclusive</b>: sign up via <a href="https://hiapi.ai/invite/shotcraft?utm_source=github&amp;utm_medium=sponsor&amp;utm_campaign=video-shotcraft&amp;utm_content=readme_en">this link</a> for <b>200 free credits</b>, plus an <b>extra 5% on your first top-up</b> (the extra part is capped at &#36;5), on top of HiAPI's standard bonus of up to 12%.</p>
+  <p><a href="https://hiapi.ai/invite/shotcraft?utm_source=github&amp;utm_medium=sponsor&amp;utm_campaign=video-shotcraft&amp;utm_content=readme_en">Try HiAPI →</a></p>
 </td>
 </tr>
 <tr>
@@ -335,10 +335,10 @@ Sponsorship is entirely optional. Stars, feedback, and sharing are just as welco
 
 ## 💬 WeChat community
 
-Join “Vincent 的 AI 交流群 9” to chat about AI applications, coding, and video creation.
+To join Vincent’s AI community, scan the QR code below with WeChat and add “宇宙常数” as a contact. This account will then invite you to the group to chat about AI applications, coding, and video creation.
 
-<a href="assets/wechat-group.png?v=9"><img src="assets/wechat-group.png?v=9" alt="Vincent’s AI WeChat community QR code" width="400"></a>
+<a href="assets/wechat-group.png?v=contact-eb806142-v2"><img src="assets/wechat-group.png?v=contact-eb806142-v2" alt="WeChat QR code to add 宇宙常数 as a contact" width="400"></a>
 
-Scan with WeChat to join. On a phone, save the image, then open WeChat’s Scan feature and select it from your album.
+This QR code adds a contact; it does not join the group directly. On a phone, save the image, then open WeChat’s Scan feature and select it from your album.
 
-This QR code is valid before **2026-12-16**, subject to WeChat’s notice. If it has expired, [contact Vincent on X](https://x.com/VincentWei93) for the latest way to join.
+If you have trouble adding the contact or joining the group, [contact Vincent on X](https://x.com/VincentWei93).

@@ -17,18 +17,23 @@ const { generateSessionSummary, getContextRemainingPct, getContextThreshold, isC
 const SUMMARY_START_MARKER = '<!-- ECC:SUMMARY:START -->';
 const SUMMARY_END_MARKER = '<!-- ECC:SUMMARY:END -->';
 const SESSION_SEPARATOR = '\n---\n';
+const LEGACY_SUMMARY_HEADINGS = new Set(['### Tasks', '### Files Modified', '### Tools Used', '### Stats']);
 
 // Harness noise: local command echoes, caveats, system reminders.
 const HARNESS_NOISE = /^<(local-command-caveat|local-command-stdout|command-name|command-message|command-args|system-reminder|task-notification)/i;
 const TRANSCRIPT_UUID = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i;
 const NEXT_SESSION_FOOTER = '\n\n### Notes for Next Session\n-\n\n### Context to Load\n```\n[relevant files]\n```';
-const EMPTY_SESSION_BODY = '## Current State\n\n[Session context goes here]\n\n### Completed\n- [ ]\n\n### In Progress\n- [ ]\n\n### Notes for Next Session\n-\n\n### Context to Load\n```\n[relevant files]\n```';
+const SESSION_PLACEHOLDER = '[Session context goes here]';
+const EMPTY_SESSION_BODY = `## Current State\n\n${SESSION_PLACEHOLDER}\n\n### Completed\n- [ ]\n\n### In Progress\n- [ ]${NEXT_SESSION_FOOTER}`;
 
 /**
  * Text of a user turn, or '' when the entry is not a user ask worth keeping.
  */
 function userMessageText(entry) {
   if (entry.type !== 'user' && entry.role !== 'user' && entry.message?.role !== 'user') return '';
+  // After /compact or auto-compaction, Claude Code records its summary of the
+  // earlier conversation as a user entry. It is not a user ask.
+  if (entry.isCompactSummary === true) return '';
   // Support both direct content and nested message.content (Claude Code JSONL format)
   const rawContent = entry.message?.content ?? entry.content;
   // Skip tool_result carrier turns — they are not user asks.
@@ -133,14 +138,15 @@ function runMain() {
   });
 }
 
-function getSessionMetadata() {
+function getSessionMetadata(transcriptPath) {
   const branchResult = runCommand('git rev-parse --abbrev-ref HEAD');
 
   return {
     project: getProjectName() || 'unknown',
     branch: branchResult.success ? branchResult.output : 'unknown',
     worktree: process.cwd(),
-    repo: getRepoIdentity()
+    repo: getRepoIdentity(),
+    transcriptId: sessionTranscriptId(transcriptPath)
   };
 }
 
@@ -154,6 +160,7 @@ function buildSessionHeader(today, currentTime, metadata, existingContent = '') 
   const heading = headingMatch ? headingMatch[0] : `# Session: ${today}`;
   const date = extractHeaderField(existingContent, 'Date') || today;
   const started = extractHeaderField(existingContent, 'Started') || currentTime;
+  const transcriptId = metadata.transcriptId || extractHeaderField(existingContent, 'Transcript ID');
 
   const lines = [
     heading,
@@ -164,6 +171,9 @@ function buildSessionHeader(today, currentTime, metadata, existingContent = '') 
     `**Branch:** ${metadata.branch}`,
     `**Worktree:** ${metadata.worktree}`
   ];
+  if (transcriptId) {
+    lines.push(`**Transcript ID:** ${transcriptId}`);
+  }
   if (metadata.repo) {
     lines.push(`**Repo:** ${metadata.repo}`);
   }
@@ -211,11 +221,16 @@ function resolveTranscriptPath() {
  * another Stop hook share the project-name fallback filename, and the subprocess
  * overwrites the parent's summary. See issue #1494 for full repro details.
  */
-function sessionShortId(transcriptPath) {
+function sessionTranscriptId(transcriptPath) {
   const m = transcriptPath ? path.basename(transcriptPath).match(TRANSCRIPT_UUID) : null;
+  return m ? m[1].toLowerCase() : null;
+}
+
+function sessionShortId(transcriptPath) {
+  const transcriptId = sessionTranscriptId(transcriptPath);
   // Run through sanitizeSessionId() for byte-for-byte parity with
   // getSessionIdShort(sessionId.slice(-8)).
-  const derived = m ? sanitizeSessionId(m[1].slice(-8).toLowerCase()) : null;
+  const derived = transcriptId ? sanitizeSessionId(transcriptId.slice(-8)) : null;
   return derived || getSessionIdShort();
 }
 
@@ -264,11 +279,28 @@ function replaceSummaryBlock(content, summaryBlock) {
   if (content.includes(SUMMARY_START_MARKER) && content.includes(SUMMARY_END_MARKER)) {
     return content.replace(new RegExp(`${escapeRegExp(SUMMARY_START_MARKER)}[\\s\\S]*?${escapeRegExp(SUMMARY_END_MARKER)}`), () => summaryBlock);
   }
-  // Migration path for files created before summary markers existed.
-  return content.replace(
-    /## (?:Session Summary|Current State)[\s\S]*?$/,
-    () => `${summaryBlock}${NEXT_SESSION_FOOTER}\n`
-  );
+  // A Stop without user turns writes an editable Current State template.
+  // Only discard it if untouched. Older headings may have a suffix or closing hashes.
+  return content.replace(/^## (Current State|Session Summary)\b[\s\S]*/m, (body, heading) => {
+    if (heading === 'Current State' && body.replace(/\r\n/g, '\n').trimEnd() !== EMPTY_SESSION_BODY) {
+      // Only remove a standalone placeholder on the first context line.
+      // A user may quote it there or in the notes below.
+      const placeholder = new RegExp(`(^|\\s)${escapeRegExp(SESSION_PLACEHOLDER)}(?=\\s|$)`);
+      const edited = body.replace(/^([^\n]*\n\s*)(.*)/, (_, prefix, line) =>
+        prefix + line.replace(placeholder, '$1'));
+      return `${summaryBlock}\n\n${edited}`;
+    }
+    if (heading === 'Session Summary') {
+      // Only skip headings written by the legacy summary generator. The first
+      // other heading or compaction record starts the content to preserve.
+      const sections = /\n {0,3}(?:#{1,6}(?=\s|$)[^\r\n]*|---\r?\n\*\*\[Compaction\b)/g;
+      for (const section of body.matchAll(sections)) {
+        if (LEGACY_SUMMARY_HEADINGS.has(section[0].trim())) continue;
+        return `${summaryBlock}\n${body.slice(section.index)}`;
+      }
+    }
+    return `${summaryBlock}${NEXT_SESSION_FOOTER}\n`;
+  });
 }
 
 function updateSessionFile(sessionFile, { today, currentTime, metadata, summary, llmSummary }) {
@@ -334,7 +366,7 @@ async function main() {
   const today = getDateString();
   const shortId = sessionShortId(transcriptPath);
   const sessionFile = path.join(sessionsDir, `${today}-${shortId}-session.tmp`);
-  const metadata = getSessionMetadata();
+  const metadata = getSessionMetadata(transcriptPath);
 
   ensureDir(sessionsDir);
 
